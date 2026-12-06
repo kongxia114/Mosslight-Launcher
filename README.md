@@ -109,3 +109,10 @@ Azure 应用注册免费，但 Minecraft Services 会回 `403 Invalid app regist
 
 - 有 Bug 或有想法：直接开 [Issue](https://github.com/kongxia114/Mosslight-Launcher/issues)
 - 提交代码或参与讨论前，请先读一遍 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) —— 一句话概括：友善讨论，别攻击人
+
+
+> **Code Signing Policy**
+> Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+> The private key for code signing is stored in the SignPath cloud. Builds are triggered via GitHub Actions.
+
+---

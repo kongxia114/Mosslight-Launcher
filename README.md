@@ -17,7 +17,7 @@
 </div>
 
 
-[![Star History Chart](https://api.star-history.com/chart?repos=kongxia114/mosslight-launcher&type=date&legend=top-left)](https://www.star-history.com/?repos=kongxia114%2Fmosslight-launcher&type=date&legend=top-left)
+[![Star History Chart](https://api.star-history.com/chart?repos=kongxia114/mosslight-launcher%2Ckongxia114/mosslight-launcher-1%2Ckongxia114/mosslight-xperiments&type=date&legend=top-left)](https://www.star-history.com/?repos=kongxia114%2Fmosslight-launcher%2Ckongxia114%2Fmosslight-launcher-1%2Ckongxia114%2Fmosslight-xperiments&type=date&legend=top-left)
 
 > ⚠️ **使用须知**：使用本启动器即代表您同意 [《EULA 用户协议与免责声明》](EULA.md)。本启动器与 Mojang、微软及网易无任何隶属关系。
 

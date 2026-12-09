@@ -16,7 +16,6 @@
 
 </div>
 
-## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=kongxia114/mosslight-launcher&type=date&legend=top-left)](https://www.star-history.com/?repos=kongxia114%2Fmosslight-launcher&type=date&legend=top-left)
 

@@ -16,6 +16,12 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.13.7
+
+- **修：Linux 包解压后 `./mosslight` 没有执行权限**。Windows 自带的 bsdtar 不支持 `--mode`，打出来的
+  tar 里文件是 `0666`；发版改用 Git Bash 里的 GNU tar（`--mode=755`），并现场打印 `tar -tvzf` 结果确认
+  权限是 `rwxr-xr-x`。找不到 GNU tar 时才退回旧方式，并在日志里明确警告需要 `chmod +x`。
+
 ## v2.13.6
 
 - **首个 Linux 包（命令行版）**：`Mosslight-2.0-<tag>-linux-x64.tar.gz`，解压就一个 `mosslight`

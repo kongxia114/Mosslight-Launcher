@@ -71,7 +71,7 @@ export PATH="$HOME/.dotnet:$PATH"
 # 2. 解压发行包里的 Mosslight-2.0-<版本>-linux-x64.tar.gz
 tar -xzf Mosslight-2.0-<版本>-linux-x64.tar.gz
 
-# 3. 跑
+# 3. 跑（tar 里已经是 755；万一你的解压工具丢了权限，先 chmod +x mosslight）
 ./mosslight list   --dir ~/.minecraft
 ./mosslight java   --dir ~/.minecraft
 ./mosslight launch 1.20.6 --dir ~/.minecraft

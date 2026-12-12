@@ -524,14 +524,27 @@ jobs:
           $tag = '${{ steps.ver.outputs.tag }}'
           $name = "Mosslight-2.0-$tag-linux-x64.tar.gz"
           if (Test-Path $name) { Remove-Item -Force $name }
-          tar -czf $name -C publish-linux mosslight
-          if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
+
+          # Windows 自带的 bsdtar 不认 --mode，tar 里的权限会变成 0666（解压后不能直接 ./mosslight）。
+          # Git Bash 里那份是 GNU tar，支持 --mode=755，优先用它；找不到才退回 bsdtar（并在日志里警告）。
+          $bash = 'C:\Program Files\Git\bin\bash.exe'
+          if (Test-Path $bash) {
+            $ws = (& $bash -lc 'cygpath -u "$GITHUB_WORKSPACE"').Trim()
+            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux mosslight"
+            if ($LASTEXITCODE -ne 0) { throw "GNU tar 打包失败（退出码 $LASTEXITCODE）" }
+            & $bash -lc "cd '$ws' && tar -tvzf '$name'"
+            if ($LASTEXITCODE -ne 0) { throw "tar 内容检查失败" }
+          } else {
+            Write-Host "::warning::没找到 Git Bash（GNU tar），退回到 bsdtar：包里的 mosslight 权限会是 0666，解压后需要 chmod +x"
+            tar -czf $name -C publish-linux mosslight
+            if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
+          }
+
           if (-not (Test-Path $name)) { throw "tar 没产出 $name" }
           $size = (Get-Item $name).Length
           if ($size -lt 100KB -or $size -gt 20MB) { throw "tar.gz 大小异常：$size 字节" }
           Write-Host "Linux 包：$name（$([math]::Round($size/1MB,2)) MB）"
           "LINUX_TGZ=$name" >> $env:GITHUB_ENV
-
 
       - name: 留档安装包（框架依赖 · 唯一产物）
         uses: actions/upload-artifact@v4

@@ -1,0 +1,10 @@
+namespace Mosslight.Desktop;
+
+public static class Startup
+{
+    public static string? Page { get; set; }
+
+    public static string? Dir { get; set; }
+
+    public static string? ShotPath { get; set; }
+}

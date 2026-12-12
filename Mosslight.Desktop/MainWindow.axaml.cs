@@ -1,224 +1,131 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using Mosslight.Core.Services;
-using Mosslight.Core.Settings;
+using Mosslight.Desktop.Views;
 
 namespace Mosslight.Desktop;
 
 public partial class MainWindow : Window
 {
-    private AppSettings? _settings;
-    private LauncherServices? _services;
-    private GameVersion? _selected;
-    private bool _busy;
+    private static readonly IBrush ActiveBrush = new SolidColorBrush(Color.Parse("#1F2C21"));
+    private static readonly IBrush TransparentBrush = Brushes.Transparent;
+
+    private readonly Button[] _navButtons;
+    private Session? _session;
 
     public MainWindow()
     {
         InitializeComponent();
-        Opened += async (_, _) => await LoadAsync();
+        _navButtons = new[] { NavLaunch, NavVersions, NavSettings, NavMore };
+        Opened += async (_, _) => await StartAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task StartAsync()
     {
-        try
+        _session = Session.TryCreate(out var error);
+        if (_session is null)
         {
-            var baseDir = AppContext.BaseDirectory;
-            _settings = AppSettings.Load(baseDir);
-            _services = LauncherServices.Production(_settings, baseDir);
-
-            if (string.IsNullOrWhiteSpace(_settings.MinecraftDir))
-            {
-                _settings.MinecraftDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".minecraft");
-            }
-
-            GameDirBox.Text = _settings.MinecraftDir;
-            await RefreshAsync();
-        }
-        catch (Exception ex)
-        {
-            Status("初始化失败：" + ex.Message);
-        }
-    }
-
-    private async Task RefreshAsync()
-    {
-        if (_settings is null || _services is null)
-        {
+            SetStatus("初始化失败：" + error);
+            PageHost.Content = new PlaceholderView("初始化失败", error ?? "未知错误");
             return;
         }
 
-        Status("正在扫描版本和 Java…");
+        SetStatus("正在扫描版本与 Java…");
         try
         {
-            await _services.Games.RefreshAsync();
-            await _services.Java.ScanAsync();
+            await _session.RefreshAsync();
         }
         catch (Exception ex)
         {
-            Status("扫描失败：" + ex.Message);
+            SetStatus("扫描失败：" + ex.Message);
         }
 
-        VersionList.Items.Clear();
-        foreach (var version in _services.Games.Installed)
+        if (Startup.Page == "version-settings" && _session.LastVersion() is { } target)
         {
-            VersionList.Items.Add(new ListBoxItem
-            {
-                Tag = version,
-                Content = new StackPanel
-                {
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = version.Name,
-                            FontSize = 14,
-                            FontWeight = FontWeight.SemiBold,
-                            Foreground = new SolidColorBrush(Color.Parse("#EDF3EA")),
-                        },
-                        new TextBlock
-                        {
-                            Text = string.IsNullOrEmpty(version.LoaderKey) ? version.Type : version.Loader,
-                            FontSize = 11,
-                            Foreground = new SolidColorBrush(Color.Parse("#7C8A7A")),
-                        },
-                    },
-                },
-            });
-        }
-
-        var javas = _services.Java.Detected;
-        if (javas.Count == 0)
-        {
-            JavaText.Text = "没检测到 Java。装一个再刷新：sudo apt install openjdk-21-jre";
-            JavaText.Foreground = new SolidColorBrush(Color.Parse("#E0B341"));
-            EnvBanner.Text = "缺少 Java 21：在终端执行 sudo apt install openjdk-21-jre，然后点「刷新」。";
-            EnvBanner.IsVisible = true;
+            ShowVersionSettings(target);
         }
         else
         {
-            var best = javas.FirstOrDefault(j => j.Usable) ?? javas[0];
-            JavaText.Text = $"{best.Version}（Java {best.Major}，{best.Architecture}）\n{best.Path}";
-            JavaText.Foreground = new SolidColorBrush(Color.Parse("#D6E0D2"));
-            EnvBanner.IsVisible = false;
+            Navigate(Startup.Page is "versions" or "settings" or "more" ? Startup.Page! : "launch");
         }
+        var javaCount = _session.Services.Java.Detected.Count;
+        SetStatus(javaCount == 0
+            ? "没有检测到 Java：装一个（sudo apt install openjdk-21-jre）后点刷新。"
+            : $"共 {_session.Services.Games.Installed.Count} 个版本，{javaCount} 个 Java。");
 
-        Status($"共 {_services.Games.Installed.Count} 个版本，{javas.Count} 个 Java。");
-        UpdateLaunchState();
-    }
-
-    private void OnVersionSelected(object? sender, SelectionChangedEventArgs e)
-    {
-        _selected = (VersionList.SelectedItem as ListBoxItem)?.Tag as GameVersion;
-        if (_selected is null)
+        if (!string.IsNullOrWhiteSpace(Startup.ShotPath))
         {
-            SelectedName.Text = "没有选中版本";
-            SelectedMeta.Text = string.Empty;
-            UpdateLaunchState();
-            return;
+            await Task.Delay(700);
+            CaptureTo(Startup.ShotPath!);
+            Close();
         }
-
-        SelectedName.Text = _selected.Name;
-        SelectedMeta.Text = $"{(string.IsNullOrEmpty(_selected.LoaderKey) ? "原版" : _selected.Loader)} · {_selected.Type}\n{_selected.Path}";
-        UpdateLaunchState();
     }
 
-    private void UpdateLaunchState()
+    private void Navigate(string key)
     {
-        var java = _services?.Java.PickFor(_selected!);
-        LaunchButton.IsEnabled = !_busy && _selected is not null && java is not null;
-    }
-
-    private void Status(string text) => StatusText.Text = text;
-
-    private async void OnBrowseClick(object? sender, RoutedEventArgs e)
-    {
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "选择游戏目录（.minecraft）",
-            AllowMultiple = false,
-        });
-
-        var folder = folders.FirstOrDefault();
-        var path = folder?.TryGetLocalPath();
-        if (string.IsNullOrWhiteSpace(path) || _settings is null || _services is null)
+        if (_session is null)
         {
             return;
         }
 
-        GameDirBox.Text = path;
-        _settings.MinecraftDir = path;
-        _selected = null;
-        await RefreshAsync();
+        PageHost.Content = key switch
+        {
+            "launch" => new LaunchView(_session, Navigate, SetStatus),
+            "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
+            "settings" => new PlaceholderView("设置", "设置页还在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
+            _ => new PlaceholderView("更多", "更多页面（日志 / 关于 / 个性化）在 W3 里补。"),
+        };
+
+        HighlightNav(key);
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
+    private void ShowVersionSettings(GameVersion version)
     {
-        if (_settings is null || _services is null)
+        if (_session is null)
         {
             return;
         }
 
-        var typed = GameDirBox.Text?.Trim();
-        if (!string.IsNullOrEmpty(typed) && typed != _settings.MinecraftDir)
-        {
-            _settings.MinecraftDir = typed;
-            _selected = null;
-        }
-
-        await RefreshAsync();
+        PageHost.Content = new VersionSettingsView(_session, version, () => Navigate("versions"), SetStatus);
+        HighlightNav("versions");
     }
 
-    private async void OnLaunchClick(object? sender, RoutedEventArgs e)
+    private void HighlightNav(string key)
     {
-        if (_busy || _selected is null || _settings is null || _services is null)
+        var order = new[] { "launch", "versions", "settings", "more" };
+        for (var i = 0; i < _navButtons.Length; i++)
         {
-            return;
+            _navButtons[i].Background = order[i] == key ? ActiveBrush : TransparentBrush;
         }
+    }
 
-        var java = _services.Java.PickFor(_selected);
-        if (java is null)
-        {
-            Status("没有可用的 Java 能启动这个版本。");
-            return;
-        }
+    private void OnNavLaunch(object? sender, RoutedEventArgs e) => Navigate("launch");
 
-        _busy = true;
-        LaunchButton.IsEnabled = false;
-        LaunchButton.Content = "正在启动…";
+    private void OnNavVersions(object? sender, RoutedEventArgs e) => Navigate("versions");
 
+    private void OnNavSettings(object? sender, RoutedEventArgs e) => Navigate("settings");
+
+    private void OnNavMore(object? sender, RoutedEventArgs e) => Navigate("more");
+
+    private void SetStatus(string text) => StatusText.Text = text;
+
+    private void CaptureTo(string path)
+    {
         try
         {
-            var request = new LaunchRequest(
-                Version: _selected,
-                Account: new Account("Player", AccountKind.Offline),
-                Java: java,
-                MaxMemoryMb: _settings.MaxMemory,
-                MinecraftDir: _settings.MinecraftDir,
-                MinMemoryMb: Math.Min(_settings.MinMemory, _settings.MaxMemory),
-                VersionDir: string.IsNullOrEmpty(_selected.Path) ? null : _selected.Path);
-
-            var progress = new Progress<LaunchProgress>(p =>
-            {
-                var text = $"{p.Stage}：{p.Message}";
-                Dispatcher.UIThread.Post(() => Status(text));
-            });
-
-            var result = await _services.Launch.LaunchAsync(request, progress);
-            Status(result.Message);
+            var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width));
+            var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height));
+            using var bitmap = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96));
+            bitmap.Render(this);
+            bitmap.Save(path);
+            Console.WriteLine($"[shot] {path} {width}x{height}");
         }
         catch (Exception ex)
         {
-            Status("启动失败：" + ex.Message);
-        }
-        finally
-        {
-            _busy = false;
-            LaunchButton.Content = "启动游戏";
-            UpdateLaunchState();
+            Console.WriteLine("[shot] 失败：" + ex.Message);
         }
     }
 }

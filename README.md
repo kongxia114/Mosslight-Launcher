@@ -84,7 +84,7 @@ sudo apt install -y openjdk-21-jre libgl1 libopenal1 libx11-6 \
   libxrandr2 libxi6 libxcursor1 libxinerama1 libfreetype6 fontconfig
 ```
 
-> 这是 Avalonia 版界面，和 Windows 的 WPF 版**共用同一套启动内核**；目前只做了启动页（选版本 / 启动 / 环境检查），其余页面（下载、版本设置、Mod 管理…）后续版本逐步补。
+> 这是 Avalonia 版界面，和 Windows 的 WPF 版**共用同一套启动内核**。W1 已包含：启动页、版本管理（列表 / 选版本 / 刷新 / 换目录）、版本设置（概览 + 隔离 / 内存 / 参数）。下载页、账户、Mod 管理、设置页在 W2/W3 补齐。
 
 ## Linux（命令行版，可选）
 

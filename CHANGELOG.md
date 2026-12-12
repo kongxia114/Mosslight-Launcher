@@ -18,12 +18,15 @@
 
 ## v2.14.0
 
-- **Linux 图形界面来了**（Avalonia）：`Mosslight-2.0-<tag>-linux-x64-gui.tar.gz`，解压得到一个 `Mosslight`，
-  双击打开。启动页包含：游戏目录选择（浏览 / 刷新）、版本列表、选中版本信息、Java 检测、启动按钮。
-- **首次打开做环境检查**：没检测到 Java 时顶部黄字提示并给出 `apt install openjdk-21-jre`，装完点刷新即可；
-  没有版本时提示把 `.minecraft` 目录指过来。状态栏实时显示扫描与启动进度。
-- 新的 `Mosslight.Desktop` 工程基于 Avalonia 11，**复用 Mosslight.Core**（和 Windows WPF 版同一套启动内核）；
-  Windows 版构建与行为不变。Linux 命令行版继续保留（`-linux-x64.tar.gz`）。
+- **Linux 图形界面 W1**（Avalonia 11）：`Mosslight-2.0-<tag>-linux-x64-gui.tar.gz`，解压得到一个 `Mosslight`，
+  双击打开。包含：启动页（选版本 / Java 检测 / 启动 / 结束）、版本管理（列表 / 选中 / 刷新 / 换游戏目录 /
+  打开版本文件夹）、版本设置（版本信息 + 隔离 / 窗口标题 / 自定义信息 / 额外 JVM 与游戏参数 / 自定义内存）。
+- **首次打开做环境检查**：没检测到 Java 时顶部黄字提示并给出 `apt install openjdk-21-jre`；没有版本时提示目录。
+  状态栏实时显示扫描与启动进度。
+- 新工程 `Mosslight.Desktop` 复用 `Mosslight.Core`（和 Windows WPF 版同一套启动内核）；**Windows 版构建与行为不变**，
+  形成「双 UI」：Windows 用 WPF，Linux 用 Avalonia。
+- 按约定**不搬页面动画**，只保留静态布局与交互，降低 Linux 上的不稳定因素。
+- Linux 命令行版继续保留（`-linux-x64.tar.gz`）。
 
 ## v2.13.7
 

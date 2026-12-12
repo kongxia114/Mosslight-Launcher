@@ -125,6 +125,8 @@ public partial class VersionsView : UserControl
         PlayButton.IsEnabled = java is not null;
         SettingsButton.IsEnabled = true;
         FolderButton.IsEnabled = !string.IsNullOrEmpty(_selected.Path);
+        FavoriteButton.IsEnabled = _selected.Path.Length > 0;
+        FavoriteButton.Content = _session.Settings.IsFavoriteVersion(_selected.Path) ? "★ 取消收藏" : "☆ 收藏";
     }
 
     private void OnBackClick(object? sender, RoutedEventArgs e) => _navigate("launch");
@@ -155,6 +157,21 @@ public partial class VersionsView : UserControl
         {
             _openSettings(_selected);
         }
+    }
+
+    private void OnFavoriteClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is null || _selected.Path.Length == 0)
+        {
+            return;
+        }
+
+        _session.Settings.ToggleFavoriteVersion(_selected.Path);
+        FavoriteButton.Content = _session.Settings.IsFavoriteVersion(_selected.Path) ? "★ 取消收藏" : "☆ 收藏";
+        _setStatus(_session.Settings.IsFavoriteVersion(_selected.Path)
+            ? $"已收藏「{_selected.Name}」。"
+            : $"已取消收藏「{_selected.Name}」。");
+        Fill();
     }
 
     private void OnFolderClick(object? sender, RoutedEventArgs e)

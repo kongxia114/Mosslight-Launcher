@@ -272,7 +272,11 @@ public sealed class RealLaunchService : ILaunchService
                     ("id", request.Version.Id)), 0.22);
         }
 
-        var assetsFixed = RepairAssetsAsync(vj, mcDir, token).GetAwaiter().GetResult();
+        var assetsFixed = RepairAssetsAsync(
+            vj, mcDir, token,
+            (done, total) => Report(LaunchStage.CheckingFiles,
+                Localizer.Tr("正在补齐资源文件 {done}/{total}…", ("done", done), ("total", total)),
+                0.18, true)).GetAwaiter().GetResult();
         if (assetsFixed > 0)
         {
             Report(LaunchStage.CheckingFiles,
@@ -455,7 +459,8 @@ public sealed class RealLaunchService : ILaunchService
     }
     private static readonly HttpClient AssetHttp = new() { Timeout = TimeSpan.FromSeconds(60) };
 
-    private static async Task<int> RepairAssetsAsync(VersionJson vj, string mcDir, CancellationToken token)
+    private static async Task<int> RepairAssetsAsync(
+        VersionJson vj, string mcDir, CancellationToken token, Action<int, int>? progress = null)
     {
         var assetsDir = Path.Combine(mcDir, "assets");
         var indexId = string.IsNullOrEmpty(vj.AssetIndexId) ? vj.Assets : vj.AssetIndexId;
@@ -523,6 +528,8 @@ public sealed class RealLaunchService : ILaunchService
             return 0;
         }
 
+        var total = missing.Distinct(StringComparer.Ordinal).Count();
+        var completed = 0;
         using var gate = new SemaphoreSlim(8);
         var tasks = missing.Distinct(StringComparer.Ordinal).Select(async hash =>
         {
@@ -543,6 +550,7 @@ public sealed class RealLaunchService : ILaunchService
                             .GetByteArrayAsync($"{baseUrl}/{hash[..2]}/{hash}", token)
                             .ConfigureAwait(false);
                         await File.WriteAllBytesAsync(target, bytes, token).ConfigureAwait(false);
+                        progress?.Invoke(Interlocked.Increment(ref completed), total);
                         return 1;
                     }
                     catch (Exception)

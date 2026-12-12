@@ -23,14 +23,16 @@ public partial class DownloadView : UserControl
     private readonly Action<string> _setStatus;
     private readonly VersionManifest _manifest;
     private GroupedVersions? _grouped;
+    private readonly Action _openVersions;
     private string _currentKey = "mc";
 
     public DownloadView(Session session, Action<ManifestEntry> openInstall, Action<string> setStatus,
-        string initialKey = "mc")
+        string initialKey = "mc", Action? openVersions = null)
     {
         _session = session;
         _openInstall = openInstall;
         _setStatus = setStatus;
+        _openVersions = openVersions ?? (() => { });
         _manifest = new VersionManifest(AppSettings.ResolveConfigDir(AppContext.BaseDirectory));
         InitializeComponent();
         BuildCategories();
@@ -111,7 +113,7 @@ public partial class DownloadView : UserControl
             "modpacks" => BuildModpackPanel(),
             "datapacks" => BuildDatapacksPanel(),
             "worlds" => BuildWorldsPanel(),
-            "favorites" => Placeholder("收藏夹", "收藏夹暂未接入。"),
+            "favorites" => BuildFavoritesPanel(),
             _ => Placeholder("安装包", "这家加载器的独立安装页还没做。请走「版本 → Minecraft」选好版本后，在安装选项里选加载器。"),
         };
     }
@@ -377,6 +379,59 @@ public partial class DownloadView : UserControl
         };
         button.Click += (_, _) => _openInstall(entry);
         return button;
+    }
+
+    private Control BuildFavoritesPanel()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        var list = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var card = Card(list);
+        card.Margin = new Thickness(0, 0, 0, 10);
+        root.Children.Add(card);
+
+        var info = new TextBlock
+        {
+            Text = "",
+            FontSize = 12,
+            Foreground = TextDim,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        Grid.SetRow(info, 1);
+        root.Children.Add(info);
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var openVersions = new Button { Content = "去版本管理", Padding = new Thickness(16, 8) };
+        actions.Children.Add(openVersions);
+        Grid.SetRow(actions, 2);
+        root.Children.Add(actions);
+
+        void Reload()
+        {
+            list.Items.Clear();
+            var paths = _session.Settings.FavoriteVersionPaths;
+            foreach (var path in paths)
+            {
+                list.Items.Add(new ListBoxItem
+                {
+                    Content = new StackPanel
+                    {
+                        Children =
+                        {
+                            new TextBlock { Text = Path.GetFileName(path), FontSize = 13, Foreground = TextBright },
+                            new TextBlock { Text = path, FontSize = 11, Foreground = TextDim },
+                        },
+                    },
+                });
+            }
+
+            info.Text = paths.Count == 0
+                ? "还没有收藏的版本：在「版本管理」里选中版本点「☆ 收藏」。"
+                : $"共 {paths.Count} 个收藏版本。";
+        }
+
+        openVersions.Click += (_, _) => _openVersions();
+        Reload();
+        return root;
     }
 
     private Control BuildWorldsPanel()

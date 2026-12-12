@@ -214,6 +214,7 @@ public partial class InstallOptionsView : UserControl
                 }));
 
             var mcDir = _session.Settings.MinecraftDir;
+            var notes = new List<string>();
             var vanilla = await _session.Services.Downloads.InstallVanillaAsync(
                 _entry.Id, mcDir, progress);
 
@@ -221,6 +222,12 @@ public partial class InstallOptionsView : UserControl
             {
                 Summary.Text = "原版安装失败：" + vanilla.Message;
                 return;
+            }
+
+            if (vanilla.FilesFailed > 0)
+            {
+                var failed = string.Join("、", (vanilla.FailedFiles ?? Array.Empty<string>()).Take(3));
+                notes.Add($"原版有 {vanilla.FilesFailed} 个文件没下成功（{failed}…）");
             }
 
             if (_loader is not null && _loaderVersion is not null)
@@ -235,12 +242,19 @@ public partial class InstallOptionsView : UserControl
                     OptifinePatch: _loaderVersion.Patch);
 
                 var loaderResult = await _session.Services.Loaders.InstallAsync(request, progress);
-                Summary.Text = loaderResult.Message;
+                if (loaderResult.Download is { FilesFailed: > 0 } download)
+                {
+                    notes.Add($"加载器有 {download.FilesFailed} 个文件没下成功");
+                }
+
+                Summary.Text = loaderResult.Message
+                               + (notes.Count > 0 ? "　⚠ " + string.Join("；", notes) : string.Empty);
                 _setStatus(loaderResult.Message);
             }
             else
             {
-                Summary.Text = vanilla.Message;
+                Summary.Text = vanilla.Message
+                               + (notes.Count > 0 ? "　⚠ " + string.Join("；", notes) : string.Empty);
                 _setStatus(vanilla.Message);
             }
 

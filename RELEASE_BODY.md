@@ -1,78 +1,27 @@
-## 下载
+Linux 版（Avalonia）本次更新，Windows 版无改动。
 
-见本页底部 **Assets** 里的那个 zip（文件名里的版本号就是这一版的 tag）：
+### 修复
 
-| 下哪个 | 适用 | 大小 | 运行前提 |
-|---|---|---|---|
-| `Mosslight-2.0-v*-win64.zip` | Windows x64 | 约 2~3 MB | .NET 10 **桌面运行时**（x64） |
-| `Mosslight-2.0-v*-win-arm64.zip` | Windows ARM64 | 约 2~3 MB | .NET 10 **桌面运行时**（arm64） |
-| `Mosslight-2.0-v*-linux-x64-gui.tar.gz` | Linux x64（图形界面，双击打开） | 约 15 MB | .NET 10 运行时 + 图形依赖 |
+- **Java 识别不到 / 游戏起不来**：现在会扫描 `/usr/lib/jvm`、`/usr/lib64/jvm`、`/opt/java` 等目录，设置页也能手动指定并重新扫描。
+- **启动报 `ClassNotFoundException: KnotClient`**：启动前自动补齐缺失的库（Fabric / Forge 等都覆盖）。
+- **进游戏后窗口闪退**：启动前自动补齐缺失的资源文件（`assets/objects`），不再因为资源不全崩在渲染线程。
+- **Modrinth 搜索永远 0 结果**：类型参数映射错误（`mods` → `mod`），已修。
+- **下载页「安装选中项」按钮错位、版本详情按钮悬空、帮助页图标缺失** 等界面问题。
 
-**为了极致轻量，只提供框架依赖的单文件包。** 解压出来就一个 `Mosslight.exe`，
-双击即可 —— 语言数据（5 种）已经编在 exe 里面，不用再带别的文件。
+### 新增
 
-**如果双击提示缺少 .NET 10**：说明这台机器还没装运行时。
-请去微软官网下载 **.NET Desktop Runtime 10.0**（x64 / arm64 按机器选）：
+- 下载页左侧分类栏（版本 / 社区资源 / 安装包），Modrinth 完整流程：搜索 → 详情 → 选游戏版本 → 装到哪儿。
+- 加载器安装（Fabric / Forge / NeoForge / Quilt / OptiFine / Cleanroom 等）。
+- 整合包安装（本地 `.mrpack` 与 Modrinth 在线）。
+- 数据包导入、世界页（存档列表 + zip 备份）。
+- 账户第三方登录（LittleSkin / 标准 Yggdrasil 密码登录）。
+- 设置页标签：启动 / 个性化 / 其他；版本详情标签：概览 / 设置 / Mod 管理。
+- 主题色切换、启动页背景图、日志窗口、收藏夹。
+- 版本「高级管理」：补全缺失文件 / 导出启动脚本 / 删除版本。
 
-<https://dotnet.microsoft.com/download/dotnet/10.0>
+### 打包
 
-注意**不是** SDK，也**不是** ASP.NET Core Runtime。装一次，以后每个版本都只下 2~3 MB。
+- Linux 包新增 `Mosslight.sh` 启动脚本：自动在 `~/.dotnet` 等位置找 .NET 运行时，双击即可运行。
+- `install.sh` 可把程序装进应用菜单（`~/.local/bin/mosslight` + 图标）。
 
-> **Linux**：暂未提供。界面是 WPF（Windows 专属），Linux 版需要换 UI 框架重写，仍在评估中。
-
----
-
-## 怎么运行
-
-1. 把 zip **解压**到一个你有写权限的目录（桌面、`D:\Games\` 之类都行）。
-   ⚠️ 别在压缩包里直接双击 —— 那样 Windows 会拿临时目录当工作目录，日志和崩溃记录不好找。
-2. 双击 `Mosslight.exe`。
-3. 第一次启动会去扫本机的 Java，稍等几秒。
-
-> 需要 64 位 Windows 10 1809 及以上。
-
-## 解压之后只有一个文件
-
-```
-Mosslight.exe          ← 单文件，双击这个，就它一个
-```
-
-它是**框架依赖**的单文件：exe 里没有 .NET 运行时，用你机器上装的那份
-（就是上面那个 .NET Desktop Runtime 10.0）。
-
-五种语言的文案**已经编在 exe 里面**了，不需要任何跟着一起走的目录或数据文件。
-只把 `Mosslight.exe` 拷到别处（U 盘、别的电脑）照样能用 —— 前提是那台机器也装了运行时。
-
-**想改翻译的话（可选）**：在 `Mosslight.exe` 旁边放一份 `Assets\lang\zh_CN.json`
-就能覆盖**那一种**语言 —— 键就是界面上的中文原文，改哪个值就改哪条文案；
-没放的语言继续用 exe 里内置的那份。这个目录**不放也完全不影响使用**。
-
-## 配置放在哪
-
-默认在 `<启动器目录>\Mosslight\`（整个文件夹复制走就是完整迁移）。
-窗口大小、界面语言这类「跟这台机器绑着」的状态记在注册表
-`HKEY_CURRENT_USER\Software\Mosslight` 下。
-
-## 出错了我该看什么
-
-- `Logs\launcher.log` —— 启动器自己的流水（启动游戏时那条命令行也会记在这儿）
-- `Logs\crash.log` —— 崩了的话在这里，发 issue 时把它带上
-- 设置页里那个开关能打开**日志窗口**，看的是同一份内容
-
-## 这次改了什么
-
-这一版的具体改动记在仓库根的
-[`CHANGELOG.md`](https://github.com/kongxia114/Mosslight-Launcher/blob/HEAD/CHANGELOG.md) 里。
-
-自动发版时，本页开头会被替换成 `CHANGELOG.md` 里**对应那一节**
-（先找精确匹配 tag 的小节 `## 2.0.0`，找不到就用 `## 未发布`），
-末尾再挂一个跟上个版本的 diff 链接。
-所以**发版前要做的只有一件事**：把要说的话追加到 `CHANGELOG.md` 的 `## 未发布` 小节里 ——
-什么都没有的话，正文只会留下一句"没找到说明"。
-
----
-
-<sub>这份正文是**兜底版本**：正常情况下 Release 流程会现场生成一份（带上这一次的
-zip 名和**真实大小**、`CHANGELOG.md` 里的更新内容、与上个版本的 compare 链接）覆盖掉它。
-看到这一份，说明生成那一步没跑成 —— 上面的下载说明依然是对的
-（大小那里写的是"约"值，所以不会过期）。</sub>
+> 使用前请确认：Java 21（`sudo apt install openjdk-21-jre`）+ 图形依赖（`libgl1 libopenal1 libx11-6 …`）。

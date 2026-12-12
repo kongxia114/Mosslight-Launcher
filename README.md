@@ -67,6 +67,18 @@ tar -xzf Mosslight-2.0-<版本>-linux-x64-gui.tar.gz
 ./Mosslight
 ```
 
+如果不想每次都开终端，包里的 `install.sh` 会把它装进应用菜单（复制到 `~/.local/bin/mosslight`，
+写一个 `mosslight.desktop`，带图标）：
+
+```bash
+./install.sh          # 只需跑一次
+```
+
+之后在应用菜单里搜 **Mosslight** 双击启动即可（不用终端，也不用每次 `chmod +x`）。
+
+> ⚠️ 别用 Windows 上的解压工具转手：那样会丢掉可执行位，跑起来会 `Permission denied`。
+> 在 Linux 里 `tar -xzf` 解压（或跑一次 `./install.sh`）权限就对了。
+
 第一次打开会做环境检查：
 
 - **没有 Java**：界面顶部黄字提示，并给出安装命令（`sudo apt install openjdk-21-jre`），装完点「刷新」；

@@ -110,7 +110,7 @@ public partial class DownloadView : UserControl
             "mods" => BuildModrinthPanel("模组", "mods"),
             "resourcepacks" => BuildModrinthPanel("资源包", "resourcepacks"),
             "shaders" => BuildModrinthPanel("光影包", "shaders"),
-            "modpacks" => BuildModpackPanel(),
+            "modpacks" => Stack(BuildModpackPanel(), BuildModpackOnlineSection()),
             "datapacks" => BuildDatapacksPanel(),
             "worlds" => BuildWorldsPanel(),
             "favorites" => BuildFavoritesPanel(),
@@ -581,6 +581,216 @@ public partial class DownloadView : UserControl
         };
 
         Reload();
+        return root;
+    }
+
+    private static Control Stack(params Control[] children)
+    {
+        var panel = new StackPanel { Spacing = 14 };
+        foreach (var child in children)
+        {
+            panel.Children.Add(child);
+        }
+
+        return panel;
+    }
+
+    private Control BuildModpackOnlineSection()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+
+        root.Children.Add(new TextBlock
+        {
+            Text = "从 Modrinth 装整合包",
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = TextBright,
+        });
+
+        var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 8, 0, 0) };
+        var query = new TextBox { Watermark = "搜索整合包…" };
+        searchRow.Children.Add(query);
+        var search = new Button { Content = "搜索", Padding = new Thickness(16, 6), Margin = new Thickness(8, 0, 0, 0) };
+        Grid.SetColumn(search, 1);
+        searchRow.Children.Add(search);
+        Grid.SetRow(searchRow, 1);
+        root.Children.Add(searchRow);
+
+        var results = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var card = Card(results);
+        card.Margin = new Thickness(0, 8, 0, 0);
+        Grid.SetRow(card, 2);
+        root.Children.Add(card);
+
+        var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 10, 0, 0) };
+        var status = new TextBlock
+        {
+            Text = "",
+            FontSize = 12,
+            Foreground = TextDim,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        footer.Children.Add(status);
+        var install = new Button
+        {
+            Content = "安装选中整合包",
+            Padding = new Thickness(18, 8),
+            IsEnabled = false,
+            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Foreground = Brushes.White,
+        };
+        Grid.SetColumn(install, 1);
+        footer.Children.Add(install);
+        Grid.SetRow(footer, 3);
+        root.Children.Add(footer);
+
+        string? selectedId = null;
+        string selectedName = string.Empty;
+
+        async Task SearchAsync()
+        {
+            status.Text = "搜索中…";
+            results.Items.Clear();
+            install.IsEnabled = false;
+            try
+            {
+                var response = await _session.Services.Mods.SearchAsync(
+                    query: query.Text ?? string.Empty,
+                    projectType: "modpack",
+                    limit: 20);
+                var hits = response["hits"] as JsonArray ?? new JsonArray();
+                foreach (var node in hits)
+                {
+                    if (node is not JsonObject hit)
+                    {
+                        continue;
+                    }
+
+                    var id = hit["project_id"]?.GetValue<string>() ?? string.Empty;
+                    var name = hit["title"]?.GetValue<string>() ?? id;
+                    var description = hit["description"]?.GetValue<string>() ?? string.Empty;
+                    if (id.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    results.Items.Add(new ListBoxItem
+                    {
+                        Tag = id,
+                        Content = new StackPanel
+                        {
+                            Children =
+                            {
+                                new TextBlock { Text = name, FontSize = 13, Foreground = TextBright },
+                                new TextBlock
+                                {
+                                    Text = description,
+                                    FontSize = 11,
+                                    Foreground = TextDim,
+                                    TextWrapping = TextWrapping.Wrap,
+                                },
+                            },
+                        },
+                    });
+                }
+
+                status.Text = $"找到 {results.Items.Count} 个整合包。";
+            }
+            catch (Exception ex)
+            {
+                status.Text = "搜索失败：" + ex.Message;
+            }
+        }
+
+        search.Click += (_, _) => _ = SearchAsync();
+        query.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                _ = SearchAsync();
+            }
+        };
+
+        results.SelectionChanged += (_, _) =>
+        {
+            selectedId = (results.SelectedItem as ListBoxItem)?.Tag as string;
+            selectedName = (results.SelectedItem as ListBoxItem)?.Content is StackPanel sp
+                           && sp.Children.FirstOrDefault() is TextBlock tb
+                ? tb.Text ?? string.Empty
+                : string.Empty;
+            install.IsEnabled = selectedId is not null;
+        };
+
+        install.Click += async (_, _) =>
+        {
+            if (selectedId is null)
+            {
+                return;
+            }
+
+            install.IsEnabled = false;
+            status.Text = $"正在获取「{selectedName}」的下载地址…";
+            try
+            {
+                var versions = await _session.Services.Mods.ProjectVersionsAsync(selectedId);
+                string? url = null;
+                foreach (var version in versions)
+                {
+                    if (version["files"] is not JsonArray files)
+                    {
+                        continue;
+                    }
+
+                    foreach (var file in files.OfType<JsonObject>())
+                    {
+                        var name = file["filename"]?.GetValue<string>() ?? string.Empty;
+                        var fileUrl = file["url"]?.GetValue<string>() ?? string.Empty;
+                        if (name.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase)
+                            && fileUrl.Length > 0)
+                        {
+                            url = fileUrl;
+                            break;
+                        }
+                    }
+
+                    if (url is not null)
+                    {
+                        break;
+                    }
+                }
+
+                if (url is null)
+                {
+                    status.Text = "这个整合包没有 .mrpack 文件，暂时装不了。";
+                    return;
+                }
+
+                status.Text = "正在下载整合包…";
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+                var bytes = await http.GetByteArrayAsync(url);
+                var temp = Path.Combine(Path.GetTempPath(), $"{selectedId}-{Guid.NewGuid():N}.mrpack");
+                await File.WriteAllBytesAsync(temp, bytes);
+
+                var progress = new Progress<LaunchProgress>(p =>
+                    Dispatcher.UIThread.Post(() => status.Text = p.Message));
+                var result = await _session.Services.Modpacks.InstallAsync(
+                    new ModpackInstallRequest(temp, _session.Settings.MinecraftDir),
+                    progress);
+                status.Text = result.Message;
+                _setStatus(result.Message);
+                await _session.RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                status.Text = "安装失败：" + ex.Message;
+            }
+            finally
+            {
+                install.IsEnabled = true;
+            }
+        };
+
         return root;
     }
 

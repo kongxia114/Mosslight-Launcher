@@ -535,13 +535,18 @@ jobs:
           $bash = 'C:\Program Files\Git\bin\bash.exe'
           if (Test-Path $bash) {
             $ws = (& $bash -lc 'cygpath -u "$GITHUB_WORKSPACE"').Trim()
-            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux-gui Mosslight"
+            Copy-Item packaging/linux/install.sh publish-linux-gui/install.sh -Force
+            Copy-Item packaging/linux/mosslight.png publish-linux-gui/mosslight.png -Force
+            & $bash -lc "cd '$ws/publish-linux-gui' && sed -i 's/\r$//' install.sh && chmod 755 install.sh"
+            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux-gui Mosslight install.sh mosslight.png"
             if ($LASTEXITCODE -ne 0) { throw "GNU tar 打包失败（退出码 $LASTEXITCODE）" }
             & $bash -lc "cd '$ws' && tar -tvzf '$name'"
             if ($LASTEXITCODE -ne 0) { throw "tar 内容检查失败" }
           } else {
             Write-Host "::warning::没找到 Git Bash（GNU tar），退回 bsdtar：解压后可能需要 chmod +x Mosslight"
-            tar -czf $name -C publish-linux-gui Mosslight
+            Copy-Item packaging/linux/install.sh publish-linux-gui/install.sh -Force
+            Copy-Item packaging/linux/mosslight.png publish-linux-gui/mosslight.png -Force
+            tar -czf $name -C publish-linux-gui Mosslight install.sh mosslight.png
             if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
           }
 

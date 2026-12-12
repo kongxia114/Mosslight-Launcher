@@ -18,13 +18,15 @@ public partial class ModsView : UserControl
     private string _modsDir = string.Empty;
     private ModsDirectory.LocalMod? _selected;
 
-    public ModsView(Session session, GameVersion version, Action back, Action<string> setStatus)
+    public ModsView(Session session, GameVersion version, Action back, Action<string> setStatus,
+        bool embedded = false)
     {
         _session = session;
         _version = version;
         _back = back;
         _setStatus = setStatus;
         InitializeComponent();
+        HeaderPanel.IsVisible = !embedded;
         TitleText.Text = $"Mod 管理 · {version.Name}";
 
         if (version.Kind != VersionKind.Loader)

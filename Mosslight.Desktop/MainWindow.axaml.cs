@@ -69,6 +69,10 @@ public partial class MainWindow : Window
         {
             _ = ShowInstallFirstAsync();
         }
+        else if (Startup.Page == "version-detail" && _session.LastVersion() is { } detailTarget)
+        {
+            ShowVersionDetail(detailTarget);
+        }
         else if (Startup.Page == "mods"
                  && _session.Services.Games.Installed.FirstOrDefault(v => v.Kind == VersionKind.Loader)
                      is { } modVersion)
@@ -150,26 +154,20 @@ public partial class MainWindow : Window
         HighlightNav("download");
     }
 
-    private void ShowMods(GameVersion version)
+    private void ShowMods(GameVersion version) => ShowVersionDetail(version, "mods");
+
+    private void ShowVersionSettings(GameVersion version) => ShowVersionDetail(version, "settings");
+
+    private void ShowVersionDetail(GameVersion version, string tab = "overview")
     {
         if (_session is null)
         {
             return;
         }
 
-        PageHost.Content = new ModsView(_session, version, () => Navigate("versions"), SetStatus);
+        PageHost.Content = new VersionDetailView(
+            _session, version, () => Navigate("versions"), SetStatus, tab);
         HighlightNav("versions");
-    }
-
-    private void ShowVersionSettings(GameVersion version)
-    {
-        if (_session is null)
-        {
-            return;
-        }
-
-        PageHost.Content = new VersionSettingsView(_session, version, () => Navigate("launch"), SetStatus);
-        HighlightNav("launch");
     }
 
     private void RefreshAccountCard()

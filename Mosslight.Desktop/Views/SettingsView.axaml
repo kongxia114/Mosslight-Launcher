@@ -2,99 +2,131 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Mosslight.Desktop.Views.SettingsView">
   <ScrollViewer>
-    <StackPanel Margin="28,22" Spacing="14">
+    <StackPanel Margin="28,22" Spacing="12">
       <StackPanel Orientation="Horizontal" Spacing="14">
         <Button Content="← 返回" Padding="12,6" VerticalAlignment="Center" Click="OnBackClick" />
         <TextBlock Text="设置" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA"
                    VerticalAlignment="Center" />
       </StackPanel>
 
-      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
-              BorderThickness="1" Padding="20">
-        <StackPanel Spacing="12">
-          <TextBlock Text="基础" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button x:Name="TabStart" Content="启动" Padding="18,8" Background="#1F2C21"
+                Click="OnTabStart" />
+        <Button x:Name="TabAppearance" Content="个性化" Padding="18,8"
+                Background="Transparent" Click="OnTabAppearance" />
+        <Button x:Name="TabOther" Content="其他" Padding="18,8"
+                Background="Transparent" Click="OnTabOther" />
+      </StackPanel>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="游戏目录" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-              <TextBox x:Name="DirBox" />
-              <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Click="OnBrowseClick" />
+      <StackPanel x:Name="StartPanel" Spacing="12">
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="12">
+            <TextBlock Text="基础" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+
+            <Grid ColumnDefinitions="140,*">
+              <TextBlock Text="游戏目录" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+              <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                <TextBox x:Name="DirBox" />
+                <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Click="OnBrowseClick" />
+              </Grid>
             </Grid>
-          </Grid>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="界面语言" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <ComboBox x:Name="LanguageCombo" Grid.Column="1" Width="260"
-                      HorizontalAlignment="Left" />
-          </Grid>
+            <Grid ColumnDefinitions="140,*">
+              <TextBlock Text="最小内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+              <TextBox x:Name="MinMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+            </Grid>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="最小内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="MinMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
-          </Grid>
+            <Grid ColumnDefinitions="140,*">
+              <TextBlock Text="最大内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+              <TextBox x:Name="MaxMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+            </Grid>
+          </StackPanel>
+        </Border>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="最大内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="MaxMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
-          </Grid>
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Java" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+            <TextBlock Text="自动扫描不到时，可以手动指定 java 可执行文件（Linux 一般是 /usr/lib/jvm/.../bin/java）。"
+                       FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
+            <ListBox x:Name="JavaList" Height="140" Background="#101512"
+                     BorderBrush="#22301F" BorderThickness="1" />
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBox x:Name="JavaPathBox" Watermark="/usr/lib/jvm/java-21-openjdk-amd64/bin/java" />
+              <Button Grid.Column="1" Content="添加" Margin="8,0,0,0" Click="OnAddJavaClick" />
+              <Button Grid.Column="2" Content="重新扫描" Margin="8,0,0,0" Click="OnRescanJavaClick" />
+            </Grid>
+            <TextBlock x:Name="JavaHint" Text="" FontSize="12" Foreground="#7C8A7A"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
-          <Grid ColumnDefinitions="140,*,Auto,Auto">
-            <TextBlock Text="背景图" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="BackgroundBox" Grid.Column="1" IsReadOnly="True"
-                     Watermark="没设置（使用内置深色背景）" />
-            <Button Grid.Column="2" Content="选择…" Margin="8,0,0,0" Click="OnPickBackgroundClick" />
-            <Button Grid.Column="3" Content="清除" Margin="8,0,0,0" Click="OnClearBackgroundClick" />
-          </Grid>
-        </StackPanel>
-      </Border>
+      <StackPanel x:Name="AppearancePanel" Spacing="12" IsVisible="False">
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="12">
+            <TextBlock Text="界面语言" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+            <ComboBox x:Name="LanguageCombo" Width="260" HorizontalAlignment="Left" />
+            <TextBlock Text="切换后立即生效，少数文案要重开窗口。"
+                       FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
 
-      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
-              BorderThickness="1" Padding="20">
-        <StackPanel Spacing="12">
-          <TextBlock Text="下载" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="10">
+            <TextBlock Text="主题色" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+            <TextBlock Text="选中立即生效，会记住到 config.json。"
+                       FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
+            <WrapPanel x:Name="AccentHost" Orientation="Horizontal" />
+          </StackPanel>
+        </Border>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="下载源" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <ComboBox x:Name="SourceCombo" Grid.Column="1" Width="300"
-                      HorizontalAlignment="Left" />
-          </Grid>
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="10">
+            <TextBlock Text="背景图" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBox x:Name="BackgroundBox" IsReadOnly="True"
+                       Watermark="没设置（使用内置深色背景）" />
+              <Button Grid.Column="1" Content="选择…" Margin="8,0,0,0" Click="OnPickBackgroundClick" />
+              <Button Grid.Column="2" Content="清除" Margin="8,0,0,0" Click="OnClearBackgroundClick" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
-          <Grid ColumnDefinitions="140,*">
-            <TextBlock Text="下载线程" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="ThreadsBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
-          </Grid>
-        </StackPanel>
-      </Border>
+      <StackPanel x:Name="OtherPanel" Spacing="12" IsVisible="False">
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="12">
+            <TextBlock Text="下载" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
 
-      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
-              BorderThickness="1" Padding="20">
-        <StackPanel Spacing="12">
-          <TextBlock Text="Java" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
-          <TextBlock Text="自动扫描不到时，可以手动指定 java 可执行文件（Linux 一般是 /usr/lib/jvm/.../bin/java）。"
-                     FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="140,*">
+              <TextBlock Text="下载源" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+              <ComboBox x:Name="SourceCombo" Grid.Column="1" Width="300"
+                        HorizontalAlignment="Left" />
+            </Grid>
 
-          <ListBox x:Name="JavaList" Height="140" Background="#101512"
-                   BorderBrush="#22301F" BorderThickness="1" />
+            <Grid ColumnDefinitions="140,*">
+              <TextBlock Text="下载线程" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+              <TextBox x:Name="ThreadsBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+            </Grid>
+          </StackPanel>
+        </Border>
 
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBox x:Name="JavaPathBox" Watermark="/usr/lib/jvm/java-21-openjdk-amd64/bin/java" />
-            <Button Grid.Column="1" Content="添加" Margin="8,0,0,0" Click="OnAddJavaClick" />
-            <Button Grid.Column="2" Content="重新扫描" Margin="8,0,0,0" Click="OnRescanJavaClick" />
-          </Grid>
-          <TextBlock x:Name="JavaHint" Text="" FontSize="12" Foreground="#7C8A7A"
-                     TextWrapping="Wrap" />
-        </StackPanel>
-      </Border>
+        <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+                BorderThickness="1" Padding="20">
+          <StackPanel Spacing="8">
+            <TextBlock Text="关于" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+            <TextBlock x:Name="AboutText" Text="" FontSize="12" Foreground="#7C8A7A"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
-      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
-              BorderThickness="1" Padding="20">
-        <StackPanel Spacing="10">
-          <TextBlock Text="个性化" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
-          <TextBlock Text="主题色（强调色）：选中立即生效，会记住到 config.json。"
-                     FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
-          <WrapPanel x:Name="AccentHost" Orientation="Horizontal" />
-        </StackPanel>
-      </Border>
       <Button x:Name="SaveButton" Content="保存" Padding="20,10" HorizontalAlignment="Left"
               Background="{DynamicResource AccentBrush}" Foreground="White" Click="OnSaveClick" />
       <TextBlock x:Name="Hint" Text="" FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />

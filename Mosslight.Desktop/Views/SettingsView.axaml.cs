@@ -24,6 +24,8 @@ public partial class SettingsView : UserControl
         LoadValues();
         FillJavas();
         FillAccents();
+        AboutText.Text = $"Mosslight Launcher 2（Linux 版）· 版本 {Mosslight.Core.AppInfo.AppVersion}\n" +
+                         "本软件以 MIT 许可证分发；不是 Minecraft 官方产品，与 Mojang / Microsoft 无隶属关系。";
     }
 
     private void FillLanguages()
@@ -130,6 +132,8 @@ public partial class SettingsView : UserControl
             {
                 AccentTheme.Set(_session.Settings, hex);
                 FillAccents();
+        AboutText.Text = $"Mosslight Launcher 2（Linux 版）· 版本 {Mosslight.Core.AppInfo.AppVersion}\n" +
+                         "本软件以 MIT 许可证分发；不是 Minecraft 官方产品，与 Mojang / Microsoft 无隶属关系。";
                 Hint.Text = "主题色已切换：" + name;
             };
             AccentHost.Children.Add(button);
@@ -176,6 +180,8 @@ public partial class SettingsView : UserControl
             JavaPathBox.Text = string.Empty;
             FillJavas();
         FillAccents();
+        AboutText.Text = $"Mosslight Launcher 2（Linux 版）· 版本 {Mosslight.Core.AppInfo.AppVersion}\n" +
+                         "本软件以 MIT 许可证分发；不是 Minecraft 官方产品，与 Mojang / Microsoft 无隶属关系。";
         }
         catch (Exception ex)
         {
@@ -191,6 +197,8 @@ public partial class SettingsView : UserControl
             await _session.Services.Java.ScanAsync();
             FillJavas();
         FillAccents();
+        AboutText.Text = $"Mosslight Launcher 2（Linux 版）· 版本 {Mosslight.Core.AppInfo.AppVersion}\n" +
+                         "本软件以 MIT 许可证分发；不是 Minecraft 官方产品，与 Mojang / Microsoft 无隶属关系。";
         }
         catch (Exception ex)
         {
@@ -273,6 +281,25 @@ public partial class SettingsView : UserControl
         Hint.Text = "已保存。语言切换会立即生效（少数文案要重开窗口）。";
         _setStatus("设置已保存。");
     }
+
+    private void ShowTab(string key)
+    {
+        StartPanel.IsVisible = key == "start";
+        AppearancePanel.IsVisible = key == "appearance";
+        OtherPanel.IsVisible = key == "other";
+
+        var active = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1F2C21"));
+        var Idle = Avalonia.Media.Brushes.Transparent;
+        TabStart.Background = key == "start" ? active : Idle;
+        TabAppearance.Background = key == "appearance" ? active : Idle;
+        TabOther.Background = key == "other" ? active : Idle;
+    }
+
+    private void OnTabStart(object? sender, RoutedEventArgs e) => ShowTab("start");
+
+    private void OnTabAppearance(object? sender, RoutedEventArgs e) => ShowTab("appearance");
+
+    private void OnTabOther(object? sender, RoutedEventArgs e) => ShowTab("other");
 
     private void OnBackClick(object? sender, RoutedEventArgs e) => _back();
 }

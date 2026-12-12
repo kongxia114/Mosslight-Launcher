@@ -3,7 +3,7 @@
              x:Class="Mosslight.Desktop.Views.VersionSettingsView">
   <ScrollViewer>
     <StackPanel Margin="28,22" Spacing="14">
-      <StackPanel Orientation="Horizontal" Spacing="14">
+      <StackPanel x:Name="HeaderPanel" Orientation="Horizontal" Spacing="14">
         <Button Content="← 返回" Padding="12,8" Click="OnBackClick" />
         <TextBlock x:Name="Title" Text="版本设置" FontSize="24" FontWeight="Bold"
                    Foreground="#EDF3EA" VerticalAlignment="Center" />

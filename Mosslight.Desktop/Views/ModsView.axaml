@@ -3,7 +3,7 @@
              x:Class="Mosslight.Desktop.Views.ModsView">
   <Grid RowDefinitions="Auto,*,Auto" Margin="28,22">
     <StackPanel Grid.Row="0" Spacing="6">
-      <StackPanel Orientation="Horizontal" Spacing="14">
+      <StackPanel x:Name="HeaderPanel" Orientation="Horizontal" Spacing="14">
         <Button Content="← 返回" Padding="12,6" Click="OnBackClick" />
         <TextBlock x:Name="TitleText" Text="Mod 管理" FontSize="26" FontWeight="Bold"
                    Foreground="#EDF3EA" VerticalAlignment="Center" />

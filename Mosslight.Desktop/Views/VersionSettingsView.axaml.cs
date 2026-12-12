@@ -12,13 +12,15 @@ public partial class VersionSettingsView : UserControl
     private readonly Action _back;
     private readonly Action<string> _setStatus;
 
-    public VersionSettingsView(Session session, GameVersion version, Action back, Action<string> setStatus)
+    public VersionSettingsView(Session session, GameVersion version, Action back, Action<string> setStatus,
+        bool embedded = false)
     {
         _session = session;
         _version = version;
         _back = back;
         _setStatus = setStatus;
         InitializeComponent();
+        HeaderPanel.IsVisible = !embedded;
 
         Title.Text = version.Name;
         InfoName.Text = version.Name;

@@ -272,6 +272,13 @@ public sealed class RealLaunchService : ILaunchService
                     ("id", request.Version.Id)), 0.22);
         }
 
+        var assetsFixed = RepairAssetsAsync(vj, mcDir, token).GetAwaiter().GetResult();
+        if (assetsFixed > 0)
+        {
+            Report(LaunchStage.CheckingFiles,
+                Localizer.Tr("补齐了 {n} 个资源文件…", ("n", assetsFixed)), 0.18);
+        }
+
         var plan = BuildPlan(request, mcDir, versionDir, gameDir, vj, javaPath, isolated);
         warnings.AddRange(plan.Warnings);
         missing.AddRange(plan.MissingLibraries);
@@ -446,6 +453,120 @@ public sealed class RealLaunchService : ILaunchService
 
         return repaired;
     }
+    private static readonly HttpClient AssetHttp = new() { Timeout = TimeSpan.FromSeconds(60) };
+
+    private static async Task<int> RepairAssetsAsync(VersionJson vj, string mcDir, CancellationToken token)
+    {
+        var assetsDir = Path.Combine(mcDir, "assets");
+        var indexId = string.IsNullOrEmpty(vj.AssetIndexId) ? vj.Assets : vj.AssetIndexId;
+        if (string.IsNullOrEmpty(indexId))
+        {
+            return 0;
+        }
+
+        var indexPath = Path.Combine(assetsDir, "indexes", indexId + ".json");
+        if (!File.Exists(indexPath))
+        {
+            var indexUrl = vj.AssetIndexNode?["url"] is JsonValue urlNode
+                ? urlNode.GetValue<string>()
+                : null;
+            if (string.IsNullOrEmpty(indexUrl))
+            {
+                return 0;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+                var bytes = await AssetHttp.GetByteArrayAsync(indexUrl, token).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(indexPath, bytes, token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        JsonObject? index;
+        try
+        {
+            index = JsonNode.Parse(await File.ReadAllTextAsync(indexPath, token).ConfigureAwait(false)) as JsonObject;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+
+        if (index?["objects"] is not JsonObject objects)
+        {
+            return 0;
+        }
+
+        var missing = new List<string>();
+        foreach (var (_, node) in objects)
+        {
+            var hash = node?["hash"] is JsonValue h ? h.GetValue<string>() : null;
+            if (string.IsNullOrEmpty(hash) || hash.Length < 4)
+            {
+                continue;
+            }
+
+            var target = Path.Combine(assetsDir, "objects", hash[..2], hash);
+            if (!File.Exists(target))
+            {
+                missing.Add(hash);
+            }
+        }
+
+        if (missing.Count == 0)
+        {
+            return 0;
+        }
+
+        using var gate = new SemaphoreSlim(8);
+        var tasks = missing.Distinct(StringComparer.Ordinal).Select(async hash =>
+        {
+            await gate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                var target = Path.Combine(assetsDir, "objects", hash[..2], hash);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                foreach (var baseUrl in new[]
+                         {
+                             "https://resources.download.minecraft.net",
+                             "https://bmclapi2.bangbang93.com/assets",
+                         })
+                {
+                    try
+                    {
+                        var bytes = await AssetHttp
+                            .GetByteArrayAsync($"{baseUrl}/{hash[..2]}/{hash}", token)
+                            .ConfigureAwait(false);
+                        await File.WriteAllBytesAsync(target, bytes, token).ConfigureAwait(false);
+                        return 1;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+
+                return 0;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }).ToList();
+
+        var done = 0;
+        foreach (var value in await Task.WhenAll(tasks).ConfigureAwait(false))
+        {
+            done += value;
+        }
+
+        return done;
+    }
+
     private static LaunchPlan BuildPlan(LaunchRequest request, string mcDir, string versionDir,
         string gameDir, VersionJson vj, string javaPath, bool isolated)
     {

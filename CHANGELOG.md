@@ -16,6 +16,12 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.15.3
+
+- **修「游戏窗口出来又消失」**：日志里是 `assets/objects/...` 一批资源文件缺失（vanilla pack 解析失败 → 渲染线程
+  抛异常退出）。启动前现在会**校验资源索引并自动补下缺失的资源对象**（官方源 + BMCLAPI 兜底，并发 8），
+  资源索引文件本身缺了也会按版本 JSON 的 `assetIndex.url` 重新下。
+
 ## v2.15.2
 
 - **修 `KnotClient` ClassNotFound**：之前「库不在本地」只提示不处理，Fabric 的 `fabric-loader` / `intermediary`

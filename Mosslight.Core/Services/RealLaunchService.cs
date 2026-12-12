@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using System.Text;
 using Mosslight.Core.Localization;
 using Mosslight.Core.Services.Engine;
@@ -278,8 +279,24 @@ public sealed class RealLaunchService : ILaunchService
         if (plan.MissingLibraries.Count > 0)
         {
             Report(LaunchStage.CheckingFiles,
-                Localizer.Tr("有 {n} 个库不在本地（不拦启动，缺东西的话游戏会自己报）",
-                    ("n", plan.MissingLibraries.Count)), 0.25);
+                Localizer.Tr("有 {n} 个库不在本地，正在补下…", ("n", plan.MissingLibraries.Count)), 0.25);
+            var repaired = RepairLibrariesAsync(vj.Libraries, mcDir, plan.MissingLibraries, token).GetAwaiter().GetResult();
+            if (repaired > 0)
+            {
+                plan = BuildPlan(request, mcDir, versionDir, gameDir, vj, javaPath, isolated);
+                missing.Clear();
+                missing.AddRange(plan.MissingLibraries);
+            }
+        }
+
+        if (plan.MissingLibraries.Count > 0)
+        {
+            var names = string.Join("、", plan.MissingLibraries.Take(5));
+            var message = Localizer.Tr(
+                "缺少 {n} 个库文件，启动会失败（{names}…）。请重装这个版本或对应的加载器。",
+                ("n", plan.MissingLibraries.Count), ("names", names));
+            Report(LaunchStage.Failed, message, 0);
+            return new LaunchResult(false, message, Warnings: warnings, MissingLibraries: missing);
         }
 
         token.ThrowIfCancellationRequested();
@@ -361,6 +378,74 @@ public sealed class RealLaunchService : ILaunchService
         return picked?.Path;
     }
 
+    private static readonly HttpClient LibraryHttp = new() { Timeout = TimeSpan.FromSeconds(60) };
+
+    private static async Task<int> RepairLibrariesAsync(
+        JsonArray libraries, string mcDir, IReadOnlyList<string> missing, CancellationToken token)
+    {
+        var wanted = missing.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var repaired = 0;
+
+        foreach (var node in libraries)
+        {
+            if (node is not JsonObject lib)
+            {
+                continue;
+            }
+
+            var name = lib["name"] is JsonValue nameNode ? nameNode.GetValue<string>() : string.Empty;
+            if (name.Length == 0 || !wanted.Contains(name))
+            {
+                continue;
+            }
+
+            string? relative = null;
+            string? url = null;
+            if (lib["downloads"] is JsonObject downloads && downloads["artifact"] is JsonObject artifact)
+            {
+                relative = artifact["path"] is JsonValue p ? p.GetValue<string>() : null;
+                url = artifact["url"] is JsonValue u ? u.GetValue<string>() : null;
+            }
+
+            if (string.IsNullOrEmpty(relative))
+            {
+                var (mavenPath, _) = LaunchRules.MavenToPath(name);
+                relative = mavenPath;
+            }
+
+            if (string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(relative)
+                && lib["url"] is JsonValue baseNode)
+            {
+                url = baseNode.GetValue<string>().TrimEnd('/') + "/" + relative;
+            }
+
+            if (string.IsNullOrEmpty(relative) || string.IsNullOrEmpty(url))
+            {
+                continue;
+            }
+
+            var target = Path.Combine(
+                mcDir, "libraries", relative.Replace('/', Path.DirectorySeparatorChar));
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                if (File.Exists(target))
+                {
+                    repaired++;
+                    continue;
+                }
+
+                var bytes = await LibraryHttp.GetByteArrayAsync(url, token).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(target, bytes, token).ConfigureAwait(false);
+                repaired++;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        return repaired;
+    }
     private static LaunchPlan BuildPlan(LaunchRequest request, string mcDir, string versionDir,
         string gameDir, VersionJson vj, string javaPath, bool isolated)
     {

@@ -16,6 +16,12 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.15.2
+
+- **修 `KnotClient` ClassNotFound**：之前「库不在本地」只提示不处理，Fabric 的 `fabric-loader` / `intermediary`
+  等库缺一个就找不到主类。现在启动前会**自动补下缺失的库**（按 `downloads.artifact.url` 或 maven `url` + 坐标），
+  补完重建 classpath；仍缺就明确报「缺少 N 个库文件：…」并中止，不再让 Java 抛一句看不懂的 ClassNotFound。
+
 ## v2.15.1
 
 - **设置页加 Java 管理**：列出检测到的 Java（版本号 + 路径），可手动添加 `bin/java` 路径、重新扫描；

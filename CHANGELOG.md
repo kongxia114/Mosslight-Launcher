@@ -16,6 +16,16 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.15.0
+
+- **修 Java 自动识别**：`CandidatePaths` 之前只在 Windows 扫常见安装目录，Linux 的 `/usr/lib/jvm`
+  等目录**根本没被扫**；现在非 Windows 会扫 `/usr/lib/jvm`、`/usr/lib64/jvm`、`/usr/java`、`/opt/java`、
+  `/usr/local/lib/jvm`（递归到 `bin/java`），加上 PATH 和 MC 自带 runtime。这是「识别不到 Java、游戏起不来」的主因之一。
+- **世界页**：列出 `saves/` 里的存档（名称 / 体积 / 修改时间），支持打开文件夹、备份为 zip
+  （`Mosslight-backups/<存档>-<时间>.zip`）。
+- **整合包安装**：下载 → 整合包，选本地 `.mrpack`，可填实例名，调 `IModpackService.InstallAsync`；
+  装完自动刷新版本列表，缺加载器会提示。
+
 ## v2.14.11
 
 - **Linux 下载页左侧分类栏**对齐 Windows 版：「版本 → Minecraft」「社区资源 → 模组 / 整合包 / 数据包 /

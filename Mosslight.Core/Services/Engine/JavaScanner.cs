@@ -427,6 +427,13 @@ public sealed class JavaScanner
                 pool.AddRange(DirJavas(dir));
             }
         }
+        else
+        {
+            foreach (var dir in LinuxJavaDirs)
+            {
+                pool.AddRange(DirJavas(dir));
+            }
+        }
 
         // 归一化路径，避免同一个 Java 被算两次（软链、大小写、`..` 都会造成重复）
         var unique = new List<string>();

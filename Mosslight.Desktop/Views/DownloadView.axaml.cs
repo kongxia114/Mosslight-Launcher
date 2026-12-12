@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Mosslight.Core.Services;
 using Mosslight.Core.Services.Engine;
@@ -107,9 +108,9 @@ public partial class DownloadView : UserControl
             "mods" => BuildModrinthPanel("模组", "mods"),
             "resourcepacks" => BuildModrinthPanel("资源包", "resourcepacks"),
             "shaders" => BuildModrinthPanel("光影包", "shaders"),
-            "modpacks" => Placeholder("整合包", "整合包安装（.mrpack）还没接，先在 Windows 版装好再共用目录。"),
+            "modpacks" => BuildModpackPanel(),
             "datapacks" => Placeholder("数据包", "数据包要装进某个存档的 datapacks/ 里，Linux 版暂未接入。"),
-            "worlds" => Placeholder("世界", "世界存档管理暂未接入。"),
+            "worlds" => BuildWorldsPanel(),
             "favorites" => Placeholder("收藏夹", "收藏夹暂未接入。"),
             _ => Placeholder("安装包", "这家加载器的独立安装页还没做。请走「版本 → Minecraft」选好版本后，在安装选项里选加载器。"),
         };
@@ -376,6 +377,273 @@ public partial class DownloadView : UserControl
         };
         button.Click += (_, _) => _openInstall(entry);
         return button;
+    }
+
+    private Control BuildWorldsPanel()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        var savesDir = Path.Combine(_session.Settings.MinecraftDir, "saves");
+
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var count = new TextBlock { Text = "", FontSize = 12, Foreground = TextDim, VerticalAlignment = VerticalAlignment.Center };
+        header.Children.Add(count);
+        var open = new Button { Content = "打开存档文件夹", Padding = new Thickness(14, 6) };
+        Grid.SetColumn(open, 1);
+        header.Children.Add(open);
+        root.Children.Add(header);
+
+        var list = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var card = Card(list);
+        card.Margin = new Thickness(0, 10, 0, 0);
+        Grid.SetRow(card, 1);
+        root.Children.Add(card);
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Margin = new Thickness(0, 10, 0, 0),
+        };
+        var backup = new Button { Content = "备份选中存档（zip）", IsEnabled = false, Padding = new Thickness(16, 8) };
+        var openSelected = new Button { Content = "打开存档文件夹", IsEnabled = false, Padding = new Thickness(16, 8) };
+        actions.Children.Add(backup);
+        actions.Children.Add(openSelected);
+        Grid.SetRow(actions, 2);
+        root.Children.Add(actions);
+
+        string? selected = null;
+
+        void Reload()
+        {
+            list.Items.Clear();
+            if (!Directory.Exists(savesDir))
+            {
+                count.Text = "还没有存档（saves 目录不存在）。";
+                return;
+            }
+
+            var worlds = Directory.GetDirectories(savesDir)
+                .OrderByDescending(d => Directory.GetLastWriteTime(d))
+                .ToList();
+            foreach (var dir in worlds)
+            {
+                var name = Path.GetFileName(dir);
+                var size = 0L;
+                try
+                {
+                    size = new DirectoryInfo(dir).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+                }
+                catch (Exception)
+                {
+                }
+
+                list.Items.Add(new ListBoxItem
+                {
+                    Tag = dir,
+                    Content = new StackPanel
+                    {
+                        Children =
+                        {
+                            new TextBlock { Text = name, FontSize = 13, Foreground = TextBright },
+                            new TextBlock
+                            {
+                                Text = $"{Math.Round(size / 1024.0 / 1024.0, 1)} MB · " +
+                                       Directory.GetLastWriteTime(dir).ToString("yyyy-MM-dd HH:mm"),
+                                FontSize = 11,
+                                Foreground = TextDim,
+                            },
+                        },
+                    },
+                });
+            }
+
+            count.Text = $"共 {worlds.Count} 个存档";
+            backup.IsEnabled = false;
+            openSelected.IsEnabled = false;
+        }
+
+        open.Click += (_, _) =>
+        {
+            try
+            {
+                Directory.CreateDirectory(savesDir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = savesDir,
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex)
+            {
+                count.Text = "打不开目录：" + ex.Message;
+            }
+        };
+
+        list.SelectionChanged += (_, _) =>
+        {
+            selected = (list.SelectedItem as ListBoxItem)?.Tag as string;
+            backup.IsEnabled = selected is not null;
+            openSelected.IsEnabled = selected is not null;
+        };
+
+        openSelected.Click += (_, _) =>
+        {
+            if (selected is null)
+            {
+                return;
+            }
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = selected,
+                UseShellExecute = true,
+            });
+        };
+
+        backup.Click += (_, _) =>
+        {
+            if (selected is null)
+            {
+                return;
+            }
+
+            try
+            {
+                var name = Path.GetFileName(selected);
+                var target = Path.Combine(
+                    _session.Settings.MinecraftDir,
+                    "Mosslight-backups",
+                    $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                System.IO.Compression.ZipFile.CreateFromDirectory(selected, target);
+                count.Text = "已备份到 " + target;
+                _setStatus("存档已备份：" + target);
+            }
+            catch (Exception ex)
+            {
+                count.Text = "备份失败：" + ex.Message;
+            }
+        };
+
+        Reload();
+        return root;
+    }
+
+    private Control BuildModpackPanel()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*") };
+        var panel = new StackPanel { Spacing = 10 };
+        root.Children.Add(panel);
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "整合包（.mrpack）",
+            FontSize = 20,
+            FontWeight = FontWeight.Bold,
+            Foreground = TextBright,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "选一个本地 .mrpack 文件，启动器会解析里面的 mod / 覆盖文件并装成一个独立版本。",
+            FontSize = 12,
+            Foreground = TextDim,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        var pickRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var pathBox = new TextBox { Watermark = "还没选 .mrpack 文件" };
+        pickRow.Children.Add(pathBox);
+        var pick = new Button { Content = "选择文件…", Padding = new Thickness(14, 6), Margin = new Thickness(8, 0, 0, 0) };
+        Grid.SetColumn(pick, 1);
+        pickRow.Children.Add(pick);
+        panel.Children.Add(pickRow);
+
+        var nameBox = new TextBox { Watermark = "实例名（可选，默认用整合包名字）" };
+        panel.Children.Add(nameBox);
+
+        var status = new TextBlock
+        {
+            Text = "",
+            FontSize = 12,
+            Foreground = TextDim,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        panel.Children.Add(status);
+
+        var install = new Button
+        {
+            Content = "安装整合包",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(20, 9),
+            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Foreground = Brushes.White,
+        };
+        panel.Children.Add(install);
+
+        pick.Click += async (_, _) =>
+        {
+            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storage is null)
+            {
+                return;
+            }
+
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "选择整合包",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Modrinth 整合包")
+                    {
+                        Patterns = new[] { "*.mrpack" },
+                    },
+                },
+            });
+            var file = files.FirstOrDefault()?.TryGetLocalPath();
+            if (!string.IsNullOrWhiteSpace(file))
+            {
+                pathBox.Text = file;
+            }
+        };
+
+        install.Click += async (_, _) =>
+        {
+            var path = (pathBox.Text ?? string.Empty).Trim();
+            if (!File.Exists(path))
+            {
+                status.Text = "先选一个存在的 .mrpack 文件。";
+                return;
+            }
+
+            install.IsEnabled = false;
+            status.Text = "正在安装整合包…";
+            try
+            {
+                var progress = new Progress<LaunchProgress>(p =>
+                    Dispatcher.UIThread.Post(() => status.Text = p.Message));
+                var result = await _session.Services.Modpacks.InstallAsync(
+                    new ModpackInstallRequest(
+                        path,
+                        _session.Settings.MinecraftDir,
+                        string.IsNullOrWhiteSpace(nameBox.Text) ? null : nameBox.Text!.Trim()),
+                    progress);
+                status.Text = result.Message + (result.NeedsLoader ? "（还缺加载器，启动前要先装）" : string.Empty);
+                _setStatus(result.Message);
+                await _session.RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                status.Text = "安装失败：" + ex.Message;
+            }
+            finally
+            {
+                install.IsEnabled = true;
+            }
+        };
+
+        Grid.SetRow(panel, 0);
+        return root;
     }
 
     private Control BuildModrinthPanel(string title, string projectType)

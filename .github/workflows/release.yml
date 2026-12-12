@@ -378,14 +378,15 @@ jobs:
           Write-Host ''
           Write-Host ("发布成功：x64 $([math]::Round($fx/1MB,2)) MB，arm64 $([math]::Round($arm/1MB,2)) MB（各是一个单文件 exe）")
 
-      - name: 发布 Linux GUI（Avalonia，框架依赖）
+      - name: 发布 Linux GUI（Avalonia，自包含）
         shell: pwsh
         run: |
           $out = 'publish-linux-gui'
           dotnet publish Mosslight.Desktop\Mosslight.Desktop.csproj -c Release -r linux-x64 `
-            --self-contained false `
+            --self-contained true `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
             -p:Version=${{ steps.ver.outputs.num }} `
             -p:FileVersion=${{ steps.ver.outputs.filever }} `
             -o $out -m:1

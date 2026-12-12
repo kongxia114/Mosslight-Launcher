@@ -85,14 +85,9 @@ tar -xzf Mosslight-2.0-<版本>-linux-x64-gui.tar.gz
 - **没有版本**：把 `.minecraft` 目录指过去（「浏览…」），或者先在 Windows 版里装好版本，两边共用同一个游戏目录；
 - 底部状态栏会显示扫描进度、Java 检测结果和启动状态。
 
-**运行前提**：装 .NET 10 运行时 + 图形依赖：
+**运行前提**：Linux 包已经**自带 .NET 运行时**（自包含），不用另外装；只需图形依赖：
 
 ```bash
-curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-chmod +x /tmp/dotnet-install.sh
-/tmp/dotnet-install.sh --channel 10.0 --runtime dotnet
-export PATH="$HOME/.dotnet:$PATH"
-
 sudo apt install -y openjdk-21-jre libgl1 libopenal1 libx11-6 \
   libxrandr2 libxi6 libxcursor1 libxinerama1 libfreetype6 fontconfig
 ```

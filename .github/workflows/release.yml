@@ -378,15 +378,14 @@ jobs:
           Write-Host ''
           Write-Host ("发布成功：x64 $([math]::Round($fx/1MB,2)) MB，arm64 $([math]::Round($arm/1MB,2)) MB（各是一个单文件 exe）")
 
-      - name: 发布 Linux GUI（Avalonia，自包含）
+      - name: 发布 Linux GUI（Avalonia，框架依赖 + 启动脚本）
         shell: pwsh
         run: |
           $out = 'publish-linux-gui'
           dotnet publish Mosslight.Desktop\Mosslight.Desktop.csproj -c Release -r linux-x64 `
-            --self-contained true `
+            --self-contained false `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true `
             -p:Version=${{ steps.ver.outputs.num }} `
             -p:FileVersion=${{ steps.ver.outputs.filever }} `
             -o $out -m:1
@@ -537,17 +536,19 @@ jobs:
           if (Test-Path $bash) {
             $ws = (& $bash -lc 'cygpath -u "$GITHUB_WORKSPACE"').Trim()
             Copy-Item packaging/linux/install.sh publish-linux-gui/install.sh -Force
+            Copy-Item packaging/linux/Mosslight.sh publish-linux-gui/Mosslight.sh -Force
             Copy-Item packaging/linux/mosslight.png publish-linux-gui/mosslight.png -Force
-            & $bash -lc "cd '$ws/publish-linux-gui' && sed -i 's/\r$//' install.sh && chmod 755 install.sh"
-            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux-gui Mosslight install.sh mosslight.png"
+            & $bash -lc "cd '$ws/publish-linux-gui' && sed -i 's/\r$//' install.sh Mosslight.sh && chmod 755 install.sh Mosslight.sh"
+            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux-gui Mosslight Mosslight.sh install.sh mosslight.png"
             if ($LASTEXITCODE -ne 0) { throw "GNU tar 打包失败（退出码 $LASTEXITCODE）" }
             & $bash -lc "cd '$ws' && tar -tvzf '$name'"
             if ($LASTEXITCODE -ne 0) { throw "tar 内容检查失败" }
           } else {
-            Write-Host "::warning::没找到 Git Bash（GNU tar），退回 bsdtar：解压后可能需要 chmod +x Mosslight"
+            Write-Host "::warning::没找到 Git Bash（GNU tar），退回 bsdtar：解压后可能需要 chmod +x Mosslight Mosslight.sh"
             Copy-Item packaging/linux/install.sh publish-linux-gui/install.sh -Force
+            Copy-Item packaging/linux/Mosslight.sh publish-linux-gui/Mosslight.sh -Force
             Copy-Item packaging/linux/mosslight.png publish-linux-gui/mosslight.png -Force
-            tar -czf $name -C publish-linux-gui Mosslight install.sh mosslight.png
+            tar -czf $name -C publish-linux-gui Mosslight Mosslight.sh install.sh mosslight.png
             if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
           }
 

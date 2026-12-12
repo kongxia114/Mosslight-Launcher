@@ -16,6 +16,13 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.15.13
+
+- **Linux 启动方式改成启动脚本**（体积回到 8 MB，不再自包含）：包里新增 `Mosslight.sh`，会自动在
+  `~/.dotnet`、`/usr/share/dotnet`、`/usr/lib/dotnet` 等位置找 .NET 运行时并设好 `DOTNET_ROOT`，
+  所以双击 `Mosslight.sh` 就能开，不用再在终端里 `export`。
+- `install.sh` 改成安装到 `~/.local/lib/mosslight/`，菜单项指向 `~/.local/bin/mosslight`（内部调启动脚本）。
+
 ## v2.15.12
 
 - **Linux 包改成自带 .NET 运行时（自包含）**：之前是框架依赖，双击启动会找不到运行时，必须先在终端

@@ -72,15 +72,15 @@ public sealed class MoreView : UserControl
                     Section("帮助与反馈", new Control[]
                     {
                         Row("帮助与常见问题", "安装、启动和第三方登录的常见问题", "打开 README",
-                            () => Open(Repo + "#readme")),
+                            () => Open(Repo + "#readme"), "help"),
                         Row("反馈问题", "遇到问题就开一个 Bug report", "提交 Bug",
-                            () => Open(Repo + "/issues/new")),
+                            () => Open(Repo + "/issues/new"), "issue"),
                         Row("功能建议", "想要什么新功能，直接开一个请求", "提建议",
-                            () => Open(Repo + "/issues/new")),
+                            () => Open(Repo + "/issues/new"), "idea"),
                         Row("日志", "查看启动器日志和游戏输出", "打开日志",
-                            () => ShowLog(session)),
+                            () => ShowLog(session), "log"),
                         Row("打开日志文件夹", "Logs 目录", "打开文件夹",
-                            () => OpenFolder(Path.Combine(AppContext.BaseDirectory, "Logs"), setStatus)),
+                            () => OpenFolder(Path.Combine(AppContext.BaseDirectory, "Logs"), setStatus), "folder"),
                     }),
                 },
             },
@@ -120,17 +120,14 @@ public sealed class MoreView : UserControl
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
         if (!string.IsNullOrEmpty(icon))
         {
-            var image = new Image
+            var visual = IconFor(icon!);
+            if (visual is not null)
             {
-                Source = Load(icon!),
-                Width = 30,
-                Height = 30,
-                Margin = new Thickness(0, 0, 12, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                IsVisible = true,
-            };
-            Grid.SetColumn(image, 0);
-            grid.Children.Add(image);
+                visual.Margin = new Thickness(0, 0, 12, 0);
+                visual.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(visual, 0);
+                grid.Children.Add(visual);
+            }
         }
 
         var textPanel = new StackPanel
@@ -174,6 +171,37 @@ public sealed class MoreView : UserControl
         };
         button.Click += (_, _) => onClick();
         return button;
+    }
+
+    private static Control? IconFor(string name)
+    {
+        var geometryKey = name switch
+        {
+            "help" => "Icon.CircleHelp",
+            "issue" => "Icon.MessageCircle",
+            "idea" => "Icon.Lightbulb",
+            "log" => "Icon.Boxes",
+            "folder" => "Icon.Download",
+            _ => null,
+        };
+
+        if (geometryKey is not null)
+        {
+            return new Avalonia.Controls.Shapes.Path
+            {
+                Data = Application.Current!.FindResource(geometryKey) as Geometry ?? Geometry.Parse("M4,4 L20,20"),
+                Stroke = new SolidColorBrush(Color.Parse("#9FB39C")),
+                StrokeThickness = 2,
+                StrokeJoin = PenLineJoin.Round,
+                StrokeLineCap = PenLineCap.Round,
+                Width = 24,
+                Height = 24,
+                Stretch = Stretch.Uniform,
+            };
+        }
+
+        var bitmap = Load(name);
+        return bitmap is null ? null : new Image { Source = bitmap, Width = 30, Height = 30 };
     }
 
     private static Bitmap? Load(string name)

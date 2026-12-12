@@ -1150,7 +1150,7 @@ public partial class DownloadView : UserControl
             Background = AccentTheme.Accent,
             Foreground = Brushes.White,
         };
-        Grid.SetRow(install, 3);
+        Grid.SetRow(install, 4);
         root.Children.Add(install);
 
         string? selectedProject = null;

@@ -254,9 +254,12 @@ jobs:
           # 表里只有一行：以后真要再加产物，照这个格式往下续。
           # 只有一个产物：框架依赖的轻量包（--self-contained false + 单文件）。
           $variants = @(
-            [pscustomobject]@{ Kind = '发布'; Dir = 'publish-fx'
+            [pscustomobject]@{ Kind = '发布 x64'; Dir = 'publish-fx'; Rid = 'win-x64'
                                SelfContained = 'false'; Compress = $false
-                               Note = '框架依赖，要机器上有 .NET 10 桌面运行时' }
+                               Note = '框架依赖，要机器上有 .NET 10 桌面运行时（x64）' }
+            [pscustomobject]@{ Kind = '发布 arm64'; Dir = 'publish-arm64'; Rid = 'win-arm64'
+                               SelfContained = 'false'; Compress = $false
+                               Note = '框架依赖，要机器上有 .NET 10 桌面运行时（arm64）' }
           )
 
           # 硬检查抽成函数：以后加包或者改产物形态时，判据只有一处。
@@ -338,7 +341,7 @@ jobs:
             #    （函数/脚本块的未绑定参数），赋值能过、但在别的上下文里会读到怪东西。
             $pubArgs = @(
               'Mosslight.App\Mosslight.App.csproj',
-              '-c', 'Release', '-r', 'win-x64',
+              '-c', 'Release', '-r', $v.Rid,
               '--self-contained', $v.SelfContained,
               '-p:PublishSingleFile=true',
               '-p:IncludeNativeLibrariesForSelfExtract=true',
@@ -367,8 +370,9 @@ jobs:
           }
 
           $fx = $exeSizes['publish-fx']
+          $arm = $exeSizes['publish-arm64']
           Write-Host ''
-          Write-Host "发布成功：$([math]::Round($fx/1MB,2)) MB 的单文件 exe"
+          Write-Host ("发布成功：x64 $([math]::Round($fx/1MB,2)) MB，arm64 $([math]::Round($arm/1MB,2)) MB（各是一个单文件 exe）")
 
       - name: 打 zip
         shell: pwsh
@@ -382,9 +386,13 @@ jobs:
           #    55MB，而名字和正文里还写着「约 1.4 MB」。下限拦不住这种事，上限才拦得住。
           $zips = @(
             [pscustomobject]@{
-              Kind = '发布'; Dir = 'publish-fx'
+              Kind = '发布 x64'; Dir = 'publish-fx'
               Name = "Mosslight-2.0-$tag-win64.zip"
               MinMB = 1; MaxMB = 10; EnvKey = 'ZIP' }
+            [pscustomobject]@{
+              Kind = '发布 arm64'; Dir = 'publish-arm64'
+              Name = "Mosslight-2.0-$tag-win-arm64.zip"
+              MinMB = 1; MaxMB = 10; EnvKey = 'ZIP_ARM64' }
           )
 
           # zip 的硬检查。跟发布那步一样抽成函数：
@@ -499,6 +507,13 @@ jobs:
           retention-days: 14
 
 
+      - name: 留档安装包（arm64）
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-win-arm64
+          path: publish-arm64/Mosslight.exe
+          retention-days: 14
+
       # ----------------------------------------------------------------------
       #  发行说明
       # ----------------------------------------------------------------------
@@ -533,6 +548,7 @@ jobs:
         run: |
           $tag   = '${{ steps.ver.outputs.tag }}'
           $zip   = $env:ZIP
+          $zipArm = $env:ZIP_ARM64
           $repo  = $env:GITHUB_REPOSITORY
 
           # zip 的**真实大小**（现场量，不写死）。
@@ -576,6 +592,8 @@ jobs:
           #    "The term 'RunWithLog' is not recognized"，而这一步是
           #    continue-on-error，整份正文会悄悄退化成兜底版本、流程照样绿。
           $sizeFx = RunWithLog '量 zip 大小' { Get-SizeText $zip }
+          $sizeArm = RunWithLog '量 arm64 zip 大小' { Get-SizeText $zipArm }
+          if (-not $sizeArm) { $sizeArm = '大小见附件' }
           if (-not $sizeFx) { $sizeFx = '大小见附件' }
           Write-Host "zip $zip = $sizeFx"
 
@@ -673,21 +691,25 @@ jobs:
           #    **本项目没有实测过**"没装运行时的机器"那种情形），把链接写在正文里
           #    是为了让用户不用去别处找。
           $body += @(
-            ('**只有一个包：`' + $zip + '`**（' + $sizeFx + '）。'),
+            ('**两个包，按 CPU 架构选一个**：'),
             '',
-            '为了极致轻量，我们只提供这一个 1.4 MB 左右的版本 —— 解压出来就一个',
-            '`Mosslight.exe`，双击即可。语言数据（5 种）已经编在 exe 里，不用再带别的文件。',
+            '| 文件 | 适用 | 大小 |',
+            '| --- | --- | --- |',
+            ('| `' + $zip + '` | Windows x64（绝大多数电脑） | ' + $sizeFx + ' |'),
+            ('| `' + $zipArm + '` | Windows ARM64（骁龙 X 之类） | ' + $sizeArm + ' |'),
+            '',
+            '解压出来就是一个 `Mosslight.exe`，双击即可。语言数据（5 种）已经编在 exe 里，不用再带别的文件。',
             '',
             '**如果双击提示缺少 .NET 10**：说明这台机器还没装运行时。',
-            '去微软官网下载 **.NET Desktop Runtime 10.0（x64）**：',
+            '去微软官网下载 **.NET Desktop Runtime 10.0**（x64 / arm64 按机器选）：',
             '<https://dotnet.microsoft.com/download/dotnet/10.0>',
-            '（注意**不是** SDK，也**不是** ASP.NET Core Runtime。装一次，以后每个版本都只下 1.4 MB。）',
+            '（注意**不是** SDK，也**不是** ASP.NET Core Runtime。装一次，以后每个版本都只下 2~3 MB。）',
             '',
             '配置默认写在 `<启动器目录>\Mosslight\`，跟着程序目录走；',
             '想改翻译的话（可选）：在 `Mosslight.exe` 旁边放一份',
             '`Assets\lang\xx.json` 就能覆盖对应的那一种语言 —— 不放就都用内置的。',
             '',
-            '> 需要 64 位 Windows 10 1809 及以上。',
+            '> 需要 64 位 Windows 10 1809 及以上；Windows ARM64 需要 Windows 11。',
             '',
             '---',
             ''
@@ -761,6 +783,7 @@ jobs:
           # 和「组装发行说明」用的是同一份值 —— 不要在这里再手写一遍。
           files: |
             ${{ env.ZIP }}
+            ${{ env.ZIP_ARM64 }}
           draft: false
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           # zip 名对不上时直接红，别悄悄发一个没有附件的 Release

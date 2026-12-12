@@ -2,19 +2,22 @@
 
 见本页底部 **Assets** 里的那个 zip（文件名里的版本号就是这一版的 tag）：
 
-| 下哪个 | 大小 | 运行前提 |
-|---|---|---|
-| `Mosslight-2.0-v*-win64.zip` | 约 1.4 MB | 机器上要有 .NET 10 **桌面运行时**（x64） |
+| 下哪个 | 适用 | 大小 | 运行前提 |
+|---|---|---|---|
+| `Mosslight-2.0-v*-win64.zip` | Windows x64 | 约 2~3 MB | .NET 10 **桌面运行时**（x64） |
+| `Mosslight-2.0-v*-win-arm64.zip` | Windows ARM64 | 约 2~3 MB | .NET 10 **桌面运行时**（arm64） |
 
-**为了极致轻量，我们只提供这一个 1.4 MB 的版本。** 解压出来就一个 `Mosslight.exe`，
+**为了极致轻量，只提供框架依赖的单文件包。** 解压出来就一个 `Mosslight.exe`，
 双击即可 —— 语言数据（5 种）已经编在 exe 里面，不用再带别的文件。
 
 **如果双击提示缺少 .NET 10**：说明这台机器还没装运行时。
-请去微软官网下载 **.NET Desktop Runtime 10.0（x64）**：
+请去微软官网下载 **.NET Desktop Runtime 10.0**（x64 / arm64 按机器选）：
 
 <https://dotnet.microsoft.com/download/dotnet/10.0>
 
-注意**不是** SDK，也**不是** ASP.NET Core Runtime。装一次，以后每个版本都只下 1.4 MB。
+注意**不是** SDK，也**不是** ASP.NET Core Runtime。装一次，以后每个版本都只下 2~3 MB。
+
+> **Linux**：暂未提供。界面是 WPF（Windows 专属），Linux 版需要换 UI 框架重写，仍在评估中。
 
 ---
 

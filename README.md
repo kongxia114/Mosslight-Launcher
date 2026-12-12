@@ -44,11 +44,14 @@
 
 去 [Releases](https://github.com/kongxia114/Mosslight-Launcher/releases) 拿最新版：
 
-| 包 | 说明 |
-|---|---|
-| `Mosslight-2.0-<版本>-win64.zip` | **只有一个**，约 **1.4 MB**。解压出来就一个 `Mosslight.exe`，双击即用 |
+| 包 | 适用 | 说明 |
+|---|---|---|
+| `Mosslight-2.0-<版本>-win64.zip` | Windows x64 | 约 **2~3 MB**，解压出来就一个 `Mosslight.exe`，双击即用 |
+| `Mosslight-2.0-<版本>-win-arm64.zip` | Windows ARM64（骁龙 X 之类） | 同上，按机器架构选 |
 
-**运行前提**：机器上要有 [**.NET 10 桌面运行时（x64）**](https://dotnet.microsoft.com/download/dotnet/10.0) —— 注意**不是** SDK，也**不是** ASP.NET Core Runtime。
+**运行前提**：机器上要有 [**.NET 10 桌面运行时**](https://dotnet.microsoft.com/download/dotnet/10.0)（x64 / arm64 按机器选）—— 注意**不是** SDK，也**不是** ASP.NET Core Runtime。
+
+> **Linux**：暂时还没有。界面是 WPF（Windows 专属），Linux 版需要换 UI 框架重写，仍在评估中。
 
 **为什么这么小**：这是框架依赖发布，好处是更新一次只下 1.4 MB、几秒钟的事；代价是第一次要先装一次运行时，之后每个版本都只下这么点。
 

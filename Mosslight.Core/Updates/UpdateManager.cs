@@ -213,7 +213,11 @@ public sealed class UpdateManager
             return new UpdateCheckResult(false, null, $"认不出发布版本号：{tag}");
         }
 
-        // 发布只有**一个**包：`Mosslight-2.0-<tag>-win64.zip`，所以直接找它。
+        // 现在每个发布有 x64 / arm64 两个包：按当前进程架构挑，别把 arm64 包装到 x64 机器上。
+        var archKey = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture
+            == System.Runtime.InteropServices.Architecture.Arm64
+            ? "win-arm64"
+            : "win64";
         JsonObject? picked = null;
         foreach (var node in root["assets"] as JsonArray ?? new JsonArray())
         {
@@ -223,7 +227,7 @@ public sealed class UpdateManager
             }
             var name = asset["name"]?.GetValue<string>() ?? string.Empty;
             if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                || !name.Contains("win64", StringComparison.OrdinalIgnoreCase))
+                || !name.Contains(archKey, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -232,7 +236,7 @@ public sealed class UpdateManager
         }
         if (picked is null)
         {
-            return new UpdateCheckResult(false, null, "这个发布里没有 win64 的 zip 更新包");
+            return new UpdateCheckResult(false, null, $"这个发布里没有 {archKey} 的 zip 更新包");
         }
 
         var zipName = picked["name"]?.GetValue<string>() ?? "update.zip";

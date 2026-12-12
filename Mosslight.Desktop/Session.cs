@@ -62,7 +62,7 @@ public sealed class Session
 
         var request = new LaunchRequest(
             Version: version,
-            Account: new Account("Player", AccountKind.Offline),
+            Account: Services.Accounts.Current ?? new Account("Player", AccountKind.Offline),
             Java: java,
             MaxMemoryMb: Settings.MaxMemory,
             MinecraftDir: Settings.MinecraftDir,

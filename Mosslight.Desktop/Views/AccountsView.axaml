@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Mosslight.Desktop.Views.AccountsView">
+  <Grid ColumnDefinitions="420,*" Margin="28,22">
+    <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto">
+      <TextBlock Grid.Row="0" Text="账户" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA" />
+      <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8">
+        <TextBlock Text="新建离线档案" FontSize="12" Foreground="#7C8A7A" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox x:Name="NameBox" Watermark="玩家名（1-16 个字符）" MaxLength="16" />
+          <Button x:Name="AddButton" Grid.Column="1" Content="添加" Margin="8,0,0,0"
+                  Click="OnAddClick" />
+        </Grid>
+      </StackPanel>
+
+      <Border Grid.Row="2" Margin="0,14,0,0" CornerRadius="10"
+              Background="#151A16" BorderBrush="#22301F" BorderThickness="1" Padding="6">
+        <ListBox x:Name="AccountList" Background="Transparent" BorderThickness="0"
+                 SelectionChanged="OnAccountSelected" />
+      </Border>
+
+      <TextBlock Grid.Row="3" x:Name="Hint" Margin="0,10,0,0" FontSize="12"
+                 Foreground="#6E7C6C" TextWrapping="Wrap" />
+    </Grid>
+
+    <Border Grid.Column="1" Margin="18,0,0,0" CornerRadius="10"
+            Background="#151A16" BorderBrush="#22301F" BorderThickness="1" Padding="22">
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <TextBlock x:Name="CurrentName" Text="没有选中档案" FontSize="24"
+                   FontWeight="Bold" Foreground="#EDF3EA" TextWrapping="Wrap" />
+        <TextBlock x:Name="CurrentMeta" Grid.Row="1" Margin="0,8,0,0" FontSize="12"
+                   Foreground="#7C8A7A" TextWrapping="Wrap" />
+
+        <Border Grid.Row="2" Margin="0,16,0,0" Padding="14" CornerRadius="8"
+                Background="#101512" BorderBrush="#22301F" BorderThickness="1">
+          <StackPanel Spacing="4">
+            <TextBlock Text="说明" FontSize="12" Foreground="#6E7C6C" />
+            <TextBlock FontSize="12" Foreground="#D6E0D2" TextWrapping="Wrap"
+                       Text="Linux 版目前支持离线档案；第三方（LittleSkin）登录在 W2 后续版本接入。离线档案只用于单机 / 离线服，启动参数里不会带正版令牌。" />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Spacing="10">
+          <Button x:Name="CurrentButton" Content="设为当前档案" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" Padding="0,10"
+                  IsEnabled="False" Click="OnSelectClick" />
+          <Button x:Name="DeleteButton" Content="删除档案" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" Padding="0,10"
+                  IsEnabled="False" Click="OnDeleteClick" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="4" Margin="0,14,0,0" FontSize="12" Foreground="#6E7C6C"
+                   TextWrapping="Wrap"
+                   Text="当前档案会显示在左下角，启动游戏时用它的名字和 UUID。" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

@@ -24,6 +24,10 @@
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
                   Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
                   Click="OnNavVersions" />
+          <Button x:Name="NavAccounts" Content="账户" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
+                  Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
+                  Click="OnNavAccounts" />
           <Button x:Name="NavSettings" Content="设置" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
                   Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"

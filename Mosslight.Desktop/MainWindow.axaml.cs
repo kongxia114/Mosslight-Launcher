@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _navButtons = new[] { NavLaunch, NavVersions, NavSettings, NavMore };
+        _navButtons = new[] { NavLaunch, NavVersions, NavAccounts, NavSettings, NavMore };
         Opened += async (_, _) => await StartAsync();
     }
 
@@ -49,7 +49,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            Navigate(Startup.Page is "versions" or "settings" or "more" ? Startup.Page! : "launch");
+            Navigate(Startup.Page is "versions" or "accounts" or "settings" or "more" ? Startup.Page! : "launch");
         }
         var javaCount = _session.Services.Java.Detected.Count;
         SetStatus(javaCount == 0
@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         {
             "launch" => new LaunchView(_session, Navigate, SetStatus),
             "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
+            "accounts" => new AccountsView(_session, SetStatus),
             "settings" => new PlaceholderView("设置", "设置页还在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
             _ => new PlaceholderView("更多", "更多页面（日志 / 关于 / 个性化）在 W3 里补。"),
         };
@@ -95,7 +96,7 @@ public partial class MainWindow : Window
 
     private void HighlightNav(string key)
     {
-        var order = new[] { "launch", "versions", "settings", "more" };
+        var order = new[] { "launch", "versions", "accounts", "settings", "more" };
         for (var i = 0; i < _navButtons.Length; i++)
         {
             _navButtons[i].Background = order[i] == key ? ActiveBrush : TransparentBrush;
@@ -105,6 +106,8 @@ public partial class MainWindow : Window
     private void OnNavLaunch(object? sender, RoutedEventArgs e) => Navigate("launch");
 
     private void OnNavVersions(object? sender, RoutedEventArgs e) => Navigate("versions");
+
+    private void OnNavAccounts(object? sender, RoutedEventArgs e) => Navigate("accounts");
 
     private void OnNavSettings(object? sender, RoutedEventArgs e) => Navigate("settings");
 

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -9,6 +9,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 视图都要传入 Session，没有无参构造函数；AVLN3001 只是"运行时加载器找不到入口"的提示，
+         不影响编译产物，CI 的 -warnaserror 会把它当错误，所以这里关掉。 -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
     <Product>Mosslight Launcher</Product>
     <Company>Redstone Studio</Company>
     <Copyright>© 2026 Mosslight · MIT</Copyright>

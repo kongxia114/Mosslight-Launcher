@@ -16,6 +16,11 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.14.1
+
+- 修 CI：Avalonia 视图没有无参构造函数会触发 AVLN3001，`-warnaserror` 下构建直接失败（v2.14.0 因此没出资产）；
+  在 Desktop 工程里显式 `NoWarn` 掉这条提示，发版恢复正常。
+
 ## v2.14.0
 
 - **Linux 图形界面 W1**（Avalonia 11）：`Mosslight-2.0-<tag>-linux-x64-gui.tar.gz`，解压得到一个 `Mosslight`，

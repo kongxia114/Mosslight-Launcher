@@ -18,6 +18,7 @@
   -->
   <Project Path="Mosslight.Core/Mosslight.Core.csproj" />
   <Project Path="Mosslight.Cli/Mosslight.Cli.csproj" />
+  <Project Path="Mosslight.Desktop/Mosslight.Desktop.csproj" />
   <Project Path="Mosslight.App/Mosslight.App.csproj" />
   <Project Path="Mosslight.Core.SelfCheck/Mosslight.Core.SelfCheck.csproj" />
 </Solution>

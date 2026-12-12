@@ -57,7 +57,37 @@
 
 配置默认在 `<启动器目录>\Mosslight\`，窗口大小 / 语言这类状态记在 `HKCU\Software\Mosslight`。整个文件夹拷走就是完整迁移。
 
-## Linux（命令行版）
+## Linux（图形界面）
+
+`Mosslight-2.0-<版本>-linux-x64-gui.tar.gz`：解压后是一个可执行文件 `Mosslight`，**双击即可打开**（文件管理器里选“运行”）。
+
+```bash
+tar -xzf Mosslight-2.0-<版本>-linux-x64-gui.tar.gz
+./Mosslight
+```
+
+第一次打开会做环境检查：
+
+- **没有 Java**：界面顶部黄字提示，并给出安装命令（`sudo apt install openjdk-21-jre`），装完点「刷新」；
+- **没有版本**：把 `.minecraft` 目录指过去（「浏览…」），或者先在 Windows 版里装好版本，两边共用同一个游戏目录；
+- 底部状态栏会显示扫描进度、Java 检测结果和启动状态。
+
+**运行前提**：装 .NET 10 运行时 + 图形依赖：
+
+```bash
+curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+chmod +x /tmp/dotnet-install.sh
+/tmp/dotnet-install.sh --channel 10.0 --runtime dotnet
+export PATH="$HOME/.dotnet:$PATH"
+
+sudo apt install -y openjdk-21-jre libgl1 libopenal1 libx11-6 \
+  libxrandr2 libxi6 libxcursor1 libxinerama1 libfreetype6 fontconfig
+```
+
+> 这是 Avalonia 版界面，和 Windows 的 WPF 版**共用同一套启动内核**；目前只做了启动页（选版本 / 启动 / 环境检查），其余页面（下载、版本设置、Mod 管理…）后续版本逐步补。
+
+## Linux（命令行版，可选）
+
 
 界面是 WPF（Windows 专属），所以 Linux 目前提供的是**命令行版** —— 和 Windows 版共用同一套启动内核（`Mosslight.Core`）。
 

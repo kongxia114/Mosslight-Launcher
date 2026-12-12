@@ -7,6 +7,7 @@
 | `Mosslight-2.0-v*-win64.zip` | Windows x64 | 约 2~3 MB | .NET 10 **桌面运行时**（x64） |
 | `Mosslight-2.0-v*-win-arm64.zip` | Windows ARM64 | 约 2~3 MB | .NET 10 **桌面运行时**（arm64） |
 | `Mosslight-2.0-v*-linux-x64.tar.gz` | Linux x64（命令行版） | 约 0.5 MB | .NET 10 运行时（`dotnet-runtime-10.0`） |
+| `Mosslight-2.0-v*-linux-x64-gui.tar.gz` | Linux x64（图形界面，双击打开） | 约 15 MB | .NET 10 运行时 + 图形依赖 |
 
 **为了极致轻量，只提供框架依赖的单文件包。** 解压出来就一个 `Mosslight.exe`，
 双击即可 —— 语言数据（5 种）已经编在 exe 里面，不用再带别的文件。

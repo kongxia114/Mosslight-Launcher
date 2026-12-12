@@ -64,6 +64,10 @@ public partial class MainWindow : Window
         {
             ShowVersionSettings(target);
         }
+        else if (Startup.Page == "install")
+        {
+            _ = ShowInstallFirstAsync();
+        }
         else if (Startup.Page == "mods"
                  && _session.Services.Games.Installed.FirstOrDefault(v => v.Kind == VersionKind.Loader)
                      is { } modVersion)
@@ -103,13 +107,46 @@ public partial class MainWindow : Window
             "launch" => new LaunchView(_session, Navigate, ShowVersionSettings, SetStatus),
             "versions" => new VersionsView(_session, ShowVersionSettings, ShowMods, Navigate, SetStatus),
             "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
-            "download" => new DownloadView(_session, SetStatus),
+            "download" => new DownloadView(_session, ShowInstall, SetStatus),
             "settings" => new SettingsView(_session, () => Navigate("launch"), SetStatus),
             _ => new MoreView(() => Navigate("launch"), SetStatus),
         };
 
         HighlightNav(key);
         RefreshAccountCard();
+    }
+
+    private async Task ShowInstallFirstAsync()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var manifest = new Mosslight.Core.Services.Engine.VersionManifest(
+                Mosslight.Core.Settings.AppSettings.ResolveConfigDir(AppContext.BaseDirectory));
+            var (grouped, _) = await manifest.FetchGroupedAsync();
+            if (grouped?.LatestRelease is { } latest)
+            {
+                ShowInstall(latest);
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private void ShowInstall(Mosslight.Core.Services.Engine.ManifestEntry entry)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        PageHost.Content = new InstallOptionsView(_session, entry, () => Navigate("download"), SetStatus);
+        HighlightNav("download");
     }
 
     private void ShowMods(GameVersion version)

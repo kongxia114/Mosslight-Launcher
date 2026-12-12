@@ -51,6 +51,9 @@
           <Button x:Name="SettingsButton" Content="版本设置" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" Padding="0,10"
                   IsEnabled="False" Click="OnSettingsClick" />
+          <Button x:Name="ModsButton" Content="Mod 管理" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" Padding="0,10"
+                  IsEnabled="False" Click="OnModsClick" />
           <Button x:Name="FolderButton" Content="打开版本文件夹" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" Padding="0,10"
                   IsEnabled="False" Click="OnFolderClick" />

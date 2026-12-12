@@ -13,14 +13,17 @@ public partial class VersionsView : UserControl
 {
     private readonly Session _session;
     private readonly Action<GameVersion> _openSettings;
+    private readonly Action<GameVersion> _openMods;
     private readonly Action<string> _navigate;
     private readonly Action<string> _setStatus;
     private GameVersion? _selected;
 
-    public VersionsView(Session session, Action<GameVersion> openSettings, Action<string> navigate, Action<string> setStatus)
+    public VersionsView(Session session, Action<GameVersion> openSettings, Action<GameVersion> openMods,
+        Action<string> navigate, Action<string> setStatus)
     {
         _session = session;
         _openSettings = openSettings;
+        _openMods = openMods;
         _navigate = navigate;
         _setStatus = setStatus;
         InitializeComponent();
@@ -136,6 +139,14 @@ public partial class VersionsView : UserControl
         _session.CurrentVersion = _selected;
         _session.Settings.LastVersion = _selected.Id;
         _navigate("launch");
+    }
+
+    private void OnModsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_selected is not null)
+        {
+            _openMods(_selected);
+        }
     }
 
     private void OnSettingsClick(object? sender, RoutedEventArgs e)

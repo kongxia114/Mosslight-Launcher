@@ -64,6 +64,12 @@ public partial class MainWindow : Window
         {
             ShowVersionSettings(target);
         }
+        else if (Startup.Page == "mods"
+                 && _session.Services.Games.Installed.FirstOrDefault(v => v.Kind == VersionKind.Loader)
+                     is { } modVersion)
+        {
+            ShowMods(modVersion);
+        }
         else
         {
             Navigate(Startup.Page is "versions" or "accounts" or "download" or "settings" or "more"
@@ -95,7 +101,7 @@ public partial class MainWindow : Window
         PageHost.Content = key switch
         {
             "launch" => new LaunchView(_session, Navigate, ShowVersionSettings, SetStatus),
-            "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
+            "versions" => new VersionsView(_session, ShowVersionSettings, ShowMods, Navigate, SetStatus),
             "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
             "download" => new DownloadView(_session, SetStatus),
             "settings" => new SettingsView(_session, () => Navigate("launch"), SetStatus),
@@ -104,6 +110,17 @@ public partial class MainWindow : Window
 
         HighlightNav(key);
         RefreshAccountCard();
+    }
+
+    private void ShowMods(GameVersion version)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        PageHost.Content = new ModsView(_session, version, () => Navigate("versions"), SetStatus);
+        HighlightNav("versions");
     }
 
     private void ShowVersionSettings(GameVersion version)

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Mosslight.Core.Services;
 
@@ -21,7 +22,29 @@ public partial class LaunchView : UserControl
         _openSettings = openSettings;
         _setStatus = setStatus;
         InitializeComponent();
+        ApplyBackground();
         Refresh();
+    }
+
+    private void ApplyBackground()
+    {
+        var path = _session.Settings.BackgroundImage;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            BackdropImage.Source = new Bitmap(stream);
+            BackdropImage.IsVisible = true;
+            DimOverlay.IsVisible = true;
+            DimOverlay.Opacity = Math.Clamp(_session.Settings.BackgroundDim / 255.0, 0, 1);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     public void Refresh()

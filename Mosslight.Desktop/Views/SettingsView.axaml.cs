@@ -50,6 +50,7 @@ public partial class SettingsView : UserControl
         MaxMemoryBox.Text = settings.MaxMemory.ToString();
         ThreadsBox.Text = settings.DownloadThreads.ToString();
         SourceCombo.SelectedIndex = (int)settings.DownloadSource;
+        BackgroundBox.Text = settings.BackgroundImage;
 
         var index = _languages.FindIndex(c => string.Equals(c, settings.Language, StringComparison.OrdinalIgnoreCase));
         if (index < 0)
@@ -140,6 +141,41 @@ public partial class SettingsView : UserControl
         {
             JavaHint.Text = "扫描失败：" + ex.Message;
         }
+    }
+
+    private async void OnPickBackgroundClick(object? sender, RoutedEventArgs e)
+    {
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storage is null)
+        {
+            return;
+        }
+
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "选择背景图",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("图片") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp" } },
+            },
+        });
+        var path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        _session.Settings.BackgroundImage = path;
+        BackgroundBox.Text = path;
+        Hint.Text = "背景图已保存，回到启动页即可看到。";
+    }
+
+    private void OnClearBackgroundClick(object? sender, RoutedEventArgs e)
+    {
+        _session.Settings.BackgroundImage = string.Empty;
+        BackgroundBox.Text = string.Empty;
+        Hint.Text = "已清除背景图。";
     }
 
     private void OnSaveClick(object? sender, RoutedEventArgs e)

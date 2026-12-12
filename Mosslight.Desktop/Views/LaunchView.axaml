@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Mosslight.Desktop.Views.LaunchView">
   <Grid>
+    <Image x:Name="BackdropImage" Stretch="UniformToFill" IsVisible="False" />
+    <Border x:Name="DimOverlay" Background="#000000" Opacity="0.55" IsVisible="False" />
     <Border>
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">

@@ -37,6 +37,14 @@
             <TextBlock Text="最大内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
             <TextBox x:Name="MaxMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
           </Grid>
+
+          <Grid ColumnDefinitions="140,*,Auto,Auto">
+            <TextBlock Text="背景图" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <TextBox x:Name="BackgroundBox" Grid.Column="1" IsReadOnly="True"
+                     Watermark="没设置（使用内置深色背景）" />
+            <Button Grid.Column="2" Content="选择…" Margin="8,0,0,0" Click="OnPickBackgroundClick" />
+            <Button Grid.Column="3" Content="清除" Margin="8,0,0,0" Click="OnClearBackgroundClick" />
+          </Grid>
         </StackPanel>
       </Border>
 

@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Mosslight.Core.Services;
 
 namespace Mosslight.Desktop.Views;
@@ -46,26 +48,26 @@ public sealed class MoreView : UserControl
                     Section("关于", new Control[]
                     {
                         Row("Mosslight", "当前版本：" + Mosslight.Core.AppInfo.AppVersion,
-                            "GitHub 主页", () => Open(Repo)),
+                            "GitHub 主页", () => Open(Repo), "app"),
                         Row("神秘纳西妲", "Mosslight Launcher 的开发者", "GitHub 主页",
-                            () => Open("https://github.com/kongxia114")),
+                            () => Open("https://github.com/kongxia114"), "author"),
                         Row("空夏114的战雷TV", "负责宣传", "B 站主页",
-                            () => Open("https://space.bilibili.com/")),
+                            () => Open("https://space.bilibili.com/"), "promo"),
                     }),
                     Section("特别鸣谢", new Control[]
                     {
                         Row("BMCLAPI", "提供原版和加载器的下载镜像", "访问镜像",
-                            () => Open("https://bmclapi2.bangbang93.com/")),
+                            () => Open("https://bmclapi2.bangbang93.com/"), "bmclapi"),
                         Row("Modrinth", "提供社区资源（模组 / 整合包 / 资源包 / 光影）的搜索与下载", "打开 Modrinth",
-                            () => Open("https://modrinth.com/")),
+                            () => Open("https://modrinth.com/"), "modrinth"),
                         Row("LittleSkin", "提供第三方登录与皮肤服务", "打开 LittleSkin",
-                            () => Open("https://littleskin.cn/")),
+                            () => Open("https://littleskin.cn/"), "littleskin"),
                         Row("authlib-injector", "第三方账户进游戏时用的认证注入", "GitHub 页面",
-                            () => Open("https://github.com/yushijinhun/authlib-injector")),
+                            () => Open("https://github.com/yushijinhun/authlib-injector"), "authlib"),
                         Row("Lucide", "界面里全部线性图标", "打开 Lucide",
-                            () => Open("https://lucide.dev/")),
+                            () => Open("https://lucide.dev/"), "lucide"),
                         Row("Plain Craft Launcher 2", "界面与交互的参考", "GitHub 页面",
-                            () => Open("https://github.com/Hex-Dragon/PCL2")),
+                            () => Open("https://github.com/Hex-Dragon/PCL2"), "pcl"),
                     }),
                     Section("帮助与反馈", new Control[]
                     {
@@ -112,10 +114,26 @@ public sealed class MoreView : UserControl
         };
     }
 
-    private static Control Row(string title, string subtitle, string action, Action onClick)
+    private static Control Row(string title, string subtitle, string action, Action onClick,
+        string? icon = null)
     {
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        grid.Children.Add(new StackPanel
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        if (!string.IsNullOrEmpty(icon))
+        {
+            var image = new Image
+            {
+                Source = Load(icon!),
+                Width = 30,
+                Height = 30,
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsVisible = true,
+            };
+            Grid.SetColumn(image, 0);
+            grid.Children.Add(image);
+        }
+
+        var textPanel = new StackPanel
         {
             Children =
             {
@@ -128,11 +146,13 @@ public sealed class MoreView : UserControl
                     TextWrapping = TextWrapping.Wrap,
                 },
             },
-        });
+        };
+        Grid.SetColumn(textPanel, 1);
+        grid.Children.Add(textPanel);
 
         var button = new Button { Content = action, Padding = new Thickness(14, 5), VerticalAlignment = VerticalAlignment.Center };
         button.Click += (_, _) => onClick();
-        Grid.SetColumn(button, 1);
+        Grid.SetColumn(button, 2);
         grid.Children.Add(button);
 
         return new Border
@@ -154,6 +174,19 @@ public sealed class MoreView : UserControl
         };
         button.Click += (_, _) => onClick();
         return button;
+    }
+
+    private static Bitmap? Load(string name)
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri($"avares://Mosslight/Assets/credits/{name}.png"));
+            return new Bitmap(stream);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static void Open(string url)

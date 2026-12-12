@@ -1,4 +1,5 @@
 using Mosslight.Core.Services;
+using Mosslight.Core.Services.Engine;
 using Mosslight.Core.Settings;
 
 namespace Mosslight.Desktop;
@@ -70,6 +71,27 @@ public sealed class Session
             VersionDir: string.IsNullOrEmpty(version.Path) ? null : version.Path);
 
         return Services.Launch.LaunchAsync(request, progress);
+    }
+
+    public LaunchPlan? BuildLaunchPlan(GameVersion version, out string? error)
+    {
+        var java = JavaFor(version);
+        if (java is null)
+        {
+            error = $"没有可用的 Java 能启动 {version.Name}（需要 Java {Services.Java.RequiredMajor(version)}）";
+            return null;
+        }
+
+        var request = new LaunchRequest(
+            Version: version,
+            Account: Services.Accounts.Current ?? new Account("Player", AccountKind.Offline),
+            Java: java,
+            MaxMemoryMb: Settings.MaxMemory,
+            MinecraftDir: Settings.MinecraftDir,
+            MinMemoryMb: Math.Min(Settings.MinMemory, Settings.MaxMemory),
+            VersionDir: string.IsNullOrEmpty(version.Path) ? null : version.Path);
+
+        return Services.Launch.TryBuildPlan(request, out error);
     }
 
     public GameVersion? LastVersion()

@@ -5,6 +5,9 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Mosslight.Core.Services;
+using Mosslight.Core.Services.Engine;
+using System.Text;
+using Avalonia.Platform.Storage;
 
 namespace Mosslight.Desktop.Views;
 
@@ -136,6 +139,141 @@ public sealed class VersionDetailView : UserControl
                 },
             }));
 
+            var advancedStatus = new TextBlock
+            {
+                Text = "",
+                FontSize = 11,
+                Foreground = TextDim,
+                TextWrapping = TextWrapping.Wrap,
+            };
+
+            var advancedRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var repair = new Button { Content = "补全缺失的文件", Padding = new Thickness(14, 7) };
+            var exportScript = new Button { Content = "导出启动脚本", Padding = new Thickness(14, 7) };
+            var delete = new Button
+            {
+                Content = "删除版本",
+                Padding = new Thickness(14, 7),
+                Foreground = new SolidColorBrush(Color.Parse("#E06C6C")),
+            };
+            advancedRow.Children.Add(repair);
+            advancedRow.Children.Add(exportScript);
+            advancedRow.Children.Add(delete);
+
+            repair.Click += async (_, _) =>
+            {
+                repair.IsEnabled = false;
+                advancedStatus.Text = "正在检查缺失的库…";
+                try
+                {
+                    var vj = VersionJsonLoader.Load(session.Settings.MinecraftDir, version.Id);
+                    var raw = new System.Text.Json.Nodes.JsonObject
+                    {
+                        ["libraries"] = vj.Libraries.DeepClone(),
+                    };
+                    var result = await GameRepair.RepairAsync(
+                        session.Settings.MinecraftDir,
+                        raw,
+                        line => Dispatcher.UIThread.Post(() => advancedStatus.Text = line),
+                        maxWorkers: session.Settings.EffectiveThreads,
+                        source: session.Settings.DownloadSource);
+                    advancedStatus.Text = result.Failed.Count == 0
+                        ? $"补全完成：{result.Repaired} 个文件。"
+                        : $"补了 {result.Repaired} 个，失败 {result.Failed.Count} 个：" +
+                          string.Join("、", result.Failed.Take(3));
+                }
+                catch (Exception ex)
+                {
+                    advancedStatus.Text = "补全失败：" + ex.Message;
+                }
+                finally
+                {
+                    repair.IsEnabled = true;
+                }
+            };
+
+            exportScript.Click += async (_, _) =>
+            {
+                var plan = session.BuildLaunchPlan(version, out var error);
+                if (plan is null)
+                {
+                    advancedStatus.Text = "导出失败：" + (error ?? "拼不出启动命令");
+                    return;
+                }
+
+                var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+                if (storage is null)
+                {
+                    return;
+                }
+
+                var files = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+                {
+                    Title = "保存启动脚本",
+                    SuggestedFileName = version.Id + ".sh",
+                    DefaultExtension = "sh",
+                    FileTypeChoices = new[]
+                    {
+                        new FilePickerFileType("Shell 脚本") { Patterns = new[] { "*.sh" } },
+                    },
+                });
+                var path = files?.TryGetLocalPath();
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var text = BuildShellScript(plan);
+                    await File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
+                    advancedStatus.Text = "已导出脚本：" + path + "（脚本里有当前账户的登录凭据，别外发）";
+                }
+                catch (Exception ex)
+                {
+                    advancedStatus.Text = "写文件失败：" + ex.Message;
+                }
+            };
+
+            delete.Click += async (_, _) =>
+            {
+                if (TopLevel.GetTopLevel(this) is not Window owner)
+                {
+                    return;
+                }
+
+                var confirmed = await ConfirmDelete(owner);
+                if (!confirmed)
+                {
+                    return;
+                }
+
+                try
+                {
+                    if (Directory.Exists(version.Path))
+                    {
+                        Directory.Delete(version.Path, recursive: true);
+                    }
+
+                    await session.RefreshAsync();
+                    back();
+                }
+                catch (Exception ex)
+                {
+                    advancedStatus.Text = "删除失败：" + ex.Message;
+                }
+            };
+
+            panel.Children.Add(Card(new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    new TextBlock { Text = "高级管理", FontSize = 15, FontWeight = FontWeight.Bold, Foreground = TextBright },
+                    advancedRow,
+                    advancedStatus,
+                },
+            }));
             var launch = new Button
             {
                 Content = "启动这个版本",
@@ -200,6 +338,79 @@ public sealed class VersionDetailView : UserControl
         Grid.SetColumn(valueText, 1);
         grid.Children.Add(valueText);
         return grid;
+    }
+
+    private static string BuildShellScript(LaunchPlan plan)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("#!/usr/bin/env bash");
+        sb.AppendLine("# 由 Mosslight 导出；包含当前账户的登录凭据，请勿外发。");
+        sb.AppendLine("set -e");
+        sb.AppendLine("cd " + Quote(plan.WorkingDirectory));
+        var args = plan.Args.Select(Quote);
+        sb.AppendLine(string.Join(" \\" + Environment.NewLine + "  ", args));
+        return sb.ToString();
+    }
+
+    private static string Quote(string value)
+        => "'" + value.Replace("'", "'\\''") + "'";
+
+    private static Task<bool> ConfirmDelete(Window owner)
+    {
+        var dialog = new Window
+        {
+            Title = "删除版本",
+            Width = 420,
+            Height = 190,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = new SolidColorBrush(Color.Parse("#131814")),
+        };
+
+        var result = false;
+        var cancel = new Button { Content = "取消", Padding = new Thickness(16, 7) };
+        var ok = new Button
+        {
+            Content = "删除",
+            Padding = new Thickness(18, 7),
+            Background = new SolidColorBrush(Color.Parse("#C43B3B")),
+            Foreground = Brushes.White,
+        };
+        cancel.Click += (_, _) => dialog.Close();
+        ok.Click += (_, _) =>
+        {
+            result = true;
+            dialog.Close();
+        };
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(20),
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock { Text = "删除这个版本？", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = TextBright },
+                new TextBlock
+                {
+                    Text = "会连同 versions 下这个版本的文件夹一起删掉，不可恢复。",
+                    FontSize = 12,
+                    Foreground = TextDim,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Children = { cancel, ok },
+                },
+            },
+        };
+
+        var completed = new TaskCompletionSource<bool>();
+        dialog.Closed += (_, _) => completed.TrySetResult(result);
+        dialog.ShowDialog(owner);
+        return completed.Task;
     }
 
     private static Button Shortcut(string text, string dir)

@@ -63,7 +63,7 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(Startup.ShotPath))
         {
-            await Task.Delay(700);
+            await Task.Delay(Startup.ShotWait ?? 700);
             CaptureTo(Startup.ShotPath!);
             Close();
         }
@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             "launch" => new LaunchView(_session, Navigate, ShowVersionSettings, SetStatus),
             "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
             "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
-            "download" => new PlaceholderView("下载", "下载页正在 W2 里做（版本清单 / 安装 / 加载器）。"),
+            "download" => new DownloadView(_session, SetStatus),
             "settings" => new PlaceholderView("设置", "设置页在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
             _ => new PlaceholderView("更多", "更多页面（日志 / 关于 / 个性化）在 W3 里补。"),
         };

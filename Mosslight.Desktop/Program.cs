@@ -9,17 +9,24 @@ internal static class Program
     {
         for (var i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--page" && i + 1 < args.Length)
+            switch (args[i])
             {
-                Startup.Page = args[++i];
-            }
-            else if (args[i] == "--dir" && i + 1 < args.Length)
-            {
-                Startup.Dir = args[++i];
-            }
-            else if (args[i] == "--shot" && i + 1 < args.Length)
-            {
-                Startup.ShotPath = args[++i];
+                case "--page" when i + 1 < args.Length:
+                    Startup.Page = args[++i];
+                    break;
+                case "--dir" when i + 1 < args.Length:
+                    Startup.Dir = args[++i];
+                    break;
+                case "--shot" when i + 1 < args.Length:
+                    Startup.ShotPath = args[++i];
+                    break;
+                case "--shot-wait" when i + 1 < args.Length:
+                    if (int.TryParse(args[++i], out var waitMs))
+                    {
+                        Startup.ShotWait = waitMs;
+                    }
+
+                    break;
             }
         }
 

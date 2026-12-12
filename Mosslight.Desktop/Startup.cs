@@ -7,4 +7,6 @@ public static class Startup
     public static string? Dir { get; set; }
 
     public static string? ShotPath { get; set; }
+
+    public static int? ShotWait { get; set; }
 }

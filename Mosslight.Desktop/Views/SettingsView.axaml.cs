@@ -22,6 +22,7 @@ public partial class SettingsView : UserControl
         FillLanguages();
         FillSources();
         LoadValues();
+        FillJavas();
     }
 
     private void FillLanguages()
@@ -78,6 +79,66 @@ public partial class SettingsView : UserControl
         if (!string.IsNullOrWhiteSpace(path))
         {
             DirBox.Text = path;
+        }
+    }
+
+    private void FillJavas()
+    {
+        JavaList.Items.Clear();
+        foreach (var java in _session.Services.Java.Detected)
+        {
+            JavaList.Items.Add(new ListBoxItem
+            {
+                Content = new TextBlock
+                {
+                    Text = $"Java {java.Major} · {java.Version} · {java.Path}",
+                    FontSize = 12,
+                    Foreground = new Avalonia.Media.SolidColorBrush(
+                        Avalonia.Media.Color.Parse(java.Major > 0 ? "#C9D6C4" : "#7C8A7A")),
+                },
+            });
+        }
+
+        JavaHint.Text = _session.Services.Java.Detected.Count == 0
+            ? "没有检测到 Java：装一个（sudo apt install openjdk-21-jre）或手动添加路径。"
+            : $"共检测到 {_session.Services.Java.Detected.Count} 个 Java。";
+    }
+
+    private async void OnAddJavaClick(object? sender, RoutedEventArgs e)
+    {
+        var path = (JavaPathBox.Text ?? string.Empty).Trim();
+        if (path.Length == 0)
+        {
+            JavaHint.Text = "先填 java 可执行文件的完整路径。";
+            return;
+        }
+
+        try
+        {
+            var runtime = await _session.Services.Java.AddCustomAsync(path);
+            JavaHint.Text = runtime is null
+                ? "这个路径读不出 Java 版本，确认是不是 bin/java。"
+                : $"已添加 Java {runtime.Major}：{runtime.Path}";
+            JavaPathBox.Text = string.Empty;
+            FillJavas();
+        }
+        catch (Exception ex)
+        {
+            JavaHint.Text = "添加失败：" + ex.Message;
+        }
+    }
+
+    private async void OnRescanJavaClick(object? sender, RoutedEventArgs e)
+    {
+        JavaHint.Text = "正在重新扫描 Java…";
+        try
+        {
+            await _session.Services.Java.ScanAsync();
+            FillJavas();
+        }
+        catch (Exception ex)
+        {
+            JavaHint.Text = "扫描失败：" + ex.Message;
         }
     }
 

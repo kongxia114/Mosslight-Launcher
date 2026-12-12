@@ -109,7 +109,7 @@ public partial class DownloadView : UserControl
             "resourcepacks" => BuildModrinthPanel("资源包", "resourcepacks"),
             "shaders" => BuildModrinthPanel("光影包", "shaders"),
             "modpacks" => BuildModpackPanel(),
-            "datapacks" => Placeholder("数据包", "数据包要装进某个存档的 datapacks/ 里，Linux 版暂未接入。"),
+            "datapacks" => BuildDatapacksPanel(),
             "worlds" => BuildWorldsPanel(),
             "favorites" => Placeholder("收藏夹", "收藏夹暂未接入。"),
             _ => Placeholder("安装包", "这家加载器的独立安装页还没做。请走「版本 → Minecraft」选好版本后，在安装选项里选加载器。"),
@@ -643,6 +643,150 @@ public partial class DownloadView : UserControl
         };
 
         Grid.SetRow(panel, 0);
+        return root;
+    }
+
+    private Control BuildDatapacksPanel()
+    {
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        var savesDir = Path.Combine(_session.Settings.MinecraftDir, "saves");
+        var worlds = Directory.Exists(savesDir)
+            ? Directory.GetDirectories(savesDir).OrderBy(d => d).ToList()
+            : new List<string>();
+
+        var picker = new ComboBox
+        {
+            ItemsSource = worlds.Select(Path.GetFileName).ToList(),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        root.Children.Add(picker);
+
+        var info = new TextBlock
+        {
+            Text = worlds.Count == 0 ? "没有存档：先创建一个世界。" : "选一个存档查看它的数据包。",
+            FontSize = 12,
+            Foreground = TextDim,
+            Margin = new Thickness(0, 8, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        Grid.SetRow(info, 1);
+        root.Children.Add(info);
+
+        var list = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var card = Card(list);
+        card.Margin = new Thickness(0, 8, 0, 0);
+        Grid.SetRow(card, 2);
+        root.Children.Add(card);
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 10, 0, 0) };
+        var open = new Button { Content = "打开数据包文件夹", Padding = new Thickness(16, 8) };
+        var import = new Button { Content = "导入数据包 zip", Padding = new Thickness(16, 8) };
+        actions.Children.Add(open);
+        actions.Children.Add(import);
+        Grid.SetRow(actions, 3);
+        root.Children.Add(actions);
+
+        string DatapackDir()
+        {
+            if (picker.SelectedIndex < 0 || picker.SelectedIndex >= worlds.Count)
+            {
+                return string.Empty;
+            }
+
+            return Path.Combine(worlds[picker.SelectedIndex], "datapacks");
+        }
+
+        void Reload()
+        {
+            list.Items.Clear();
+            var dir = DatapackDir();
+            if (dir.Length == 0)
+            {
+                return;
+            }
+
+            if (!Directory.Exists(dir))
+            {
+                info.Text = "这个存档还没有 datapacks 目录（进一次游戏会生成）。";
+                return;
+            }
+
+            var packs = Directory.GetFileSystemEntries(dir)
+                .OrderBy(p => p)
+                .ToList();
+            foreach (var path in packs)
+            {
+                list.Items.Add(new ListBoxItem
+                {
+                    Content = new TextBlock
+                    {
+                        Text = Path.GetFileName(path),
+                        FontSize = 13,
+                        Foreground = TextBright,
+                    },
+                });
+            }
+
+            info.Text = $"共 {packs.Count} 个数据包。";
+        }
+
+        picker.SelectionChanged += (_, _) => Reload();
+        if (worlds.Count > 0)
+        {
+            picker.SelectedIndex = 0;
+        }
+
+        open.Click += (_, _) =>
+        {
+            var dir = DatapackDir();
+            if (dir.Length == 0)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = dir,
+                UseShellExecute = true,
+            });
+        };
+
+        import.Click += async (_, _) =>
+        {
+            var dir = DatapackDir();
+            if (dir.Length == 0)
+            {
+                info.Text = "先选一个存档。";
+                return;
+            }
+
+            var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+            if (storage is null)
+            {
+                return;
+            }
+
+            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "选择数据包",
+                AllowMultiple = false,
+                FileTypeFilter = new[] { new FilePickerFileType("数据包") { Patterns = new[] { "*.zip" } } },
+            });
+            var source = files.FirstOrDefault()?.TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(dir);
+            var target = Path.Combine(dir, Path.GetFileName(source));
+            File.Copy(source, target, overwrite: true);
+            info.Text = "已导入：" + Path.GetFileName(source);
+            Reload();
+        };
+
+        Reload();
         return root;
     }
 

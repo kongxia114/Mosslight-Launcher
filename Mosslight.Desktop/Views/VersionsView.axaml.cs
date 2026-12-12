@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -33,29 +35,49 @@ public partial class VersionsView : UserControl
 
         foreach (var version in versions)
         {
-            VersionList.Items.Add(new ListBoxItem
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            row.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1, GridUnitType.Star)));
+
+            var icon = VersionIcons.Load(VersionIcons.NameFor(version));
+            if (icon is not null)
             {
-                Tag = version,
-                Content = new StackPanel
+                var image = new Image
                 {
-                    Children =
+                    Source = icon,
+                    Width = 32,
+                    Height = 32,
+                    Margin = new Thickness(0, 3, 10, 3),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Grid.SetColumn(image, 0);
+                row.Children.Add(image);
+            }
+
+            var text = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new TextBlock
                     {
-                        new TextBlock
-                        {
-                            Text = version.Name,
-                            FontSize = 14,
-                            FontWeight = FontWeight.SemiBold,
-                            Foreground = new SolidColorBrush(Color.Parse("#EDF3EA")),
-                        },
-                        new TextBlock
-                        {
-                            Text = $"{(string.IsNullOrEmpty(version.LoaderKey) ? "原版" : version.Loader)} · {version.Type}",
-                            FontSize = 11,
-                            Foreground = new SolidColorBrush(Color.Parse("#7C8A7A")),
-                        },
+                        Text = version.Name,
+                        FontSize = 14,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = new SolidColorBrush(Color.Parse("#EDF3EA")),
+                    },
+                    new TextBlock
+                    {
+                        Text = $"{(string.IsNullOrEmpty(version.LoaderKey) ? "原版" : version.Loader)} · {version.Type}",
+                        FontSize = 11,
+                        Foreground = new SolidColorBrush(Color.Parse("#7C8A7A")),
                     },
                 },
-            });
+            };
+            Grid.SetColumn(text, 1);
+            row.Children.Add(text);
+
+            VersionList.Items.Add(new ListBoxItem { Tag = version, Content = row });
         }
 
         ListHint.Text = versions.Count == 0

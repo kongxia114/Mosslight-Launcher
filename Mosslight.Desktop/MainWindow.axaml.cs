@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Mosslight.Core.Services;
 using Mosslight.Desktop.Views;
 
@@ -19,8 +20,23 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        LoadBrandAssets();
         _navButtons = new[] { NavLaunch, NavDownload, NavSettings, NavMore };
         Opened += async (_, _) => await StartAsync();
+    }
+
+    private void LoadBrandAssets()
+    {
+        try
+        {
+            using var logoStream = AssetLoader.Open(new Uri("avares://Mosslight/Assets/icons/logo.png"));
+            var logo = new Bitmap(logoStream);
+            LogoImage.Source = logo;
+            Icon = new WindowIcon(logo);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private async Task StartAsync()
@@ -107,13 +123,13 @@ public partial class MainWindow : Window
         if (account is null)
         {
             AccountName.Text = "当前档案";
-            AccountKind.Text = "没有档案";
+            AccountKindText.Text = "没有档案";
             AccountInitial.Text = "?";
             return;
         }
 
         AccountName.Text = account.Name;
-        AccountKind.Text = account.Kind switch
+        AccountKindText.Text = account.Kind switch
         {
             Mosslight.Core.Services.AccountKind.Offline => "离线档案",
             Mosslight.Core.Services.AccountKind.ThirdParty => "第三方验证",

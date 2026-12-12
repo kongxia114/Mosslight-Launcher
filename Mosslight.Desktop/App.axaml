@@ -5,4 +5,12 @@
   <Application.Styles>
     <FluentTheme />
   </Application.Styles>
+
+  <Application.Resources>
+    <StreamGeometry x:Key="Icon.Play">M 5 5 A 2 2 0 0 1 8.008 3.272 L 20.005 10.27 A 2 2 0 0 1 20.008 13.728 L 8.008 20.728 A 2 2 0 0 1 5 19 Z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Download">M 12 15 L 12 3 M 21 15 L 21 19 A 2 2 0 0 1 19 21 L 5 21 A 2 2 0 0 1 3 19 L 3 15 M 7 10 L 12 15 L 17 10</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Settings">M 9.671 4.136 A 2.34 2.34 0 0 1 14.33 4.136 A 2.34 2.34 0 0 0 17.649 6.051 A 2.34 2.34 0 0 1 19.979 10.084 A 2.34 2.34 0 0 0 19.979 13.915 A 2.34 2.34 0 0 1 17.649 17.948 A 2.34 2.34 0 0 0 14.33 19.863 A 2.34 2.34 0 0 1 9.671 19.863 A 2.34 2.34 0 0 0 6.351 17.948 A 2.34 2.34 0 0 1 4.021 13.915 A 2.34 2.34 0 0 0 4.021 10.084 A 2.34 2.34 0 0 1 6.35 6.051 A 2.34 2.34 0 0 0 9.669 4.136 M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Boxes">M 2.97 12.92 A 2 2 0 0 0 2 14.63 L 2 17.87 A 2 2 0 0 0 2.97 19.58 L 5.97 21.38 A 2 2 0 0 0 8.03 21.38 L 12 19 L 12 13.5 L 7 10.5 L 2.97 12.92 Z M 7 16.5 L 2.26 13.65 M 7 16.5 L 12 13.5 M 7 16.5 L 7 21.67 M 12 13.5 L 12 19 L 15.97 21.38 A 2 2 0 0 0 18.03 21.38 L 21.03 19.58 A 2 2 0 0 0 22 17.87 L 22 14.63 A 2 2 0 0 0 21.03 12.92 L 17 10.5 L 12 13.5 Z M 17 16.5 L 12 13.5 M 17 16.5 L 21.74 13.65 M 17 16.5 L 17 21.67 M 7.97 4.42 A 2 2 0 0 0 7 6.13 L 7 10.5 L 12 13.5 L 17 10.5 L 17 6.13 A 2 2 0 0 0 16.03 4.42 L 13.03 2.62 A 2 2 0 0 0 10.97 2.62 L 7.97 4.42 Z M 12 8 L 7.26 5.15 M 12 8 L 16.74 5.15 M 12 13.5 L 12 8</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Power">M 12 2 L 12 12 M 18.4 6.6 A 9 9 0 1 1 5.63 6.64</StreamGeometry>
+  </Application.Resources>
 </Application>

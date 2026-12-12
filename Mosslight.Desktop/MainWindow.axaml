@@ -10,28 +10,56 @@
     <Border Grid.Row="0" Grid.Column="0" Background="#131814"
             BorderBrush="#22301F" BorderThickness="0,0,1,0">
       <Grid RowDefinitions="72,*,Auto,Auto" Margin="0,0,0,10">
-        <StackPanel Grid.Row="0" Margin="20,0" VerticalAlignment="Center">
-          <TextBlock Text="Mosslight" FontSize="20" FontWeight="Bold" Foreground="#67D96B" />
-          <TextBlock Text="Linux 版" FontSize="11" Foreground="#6E7C6C" Margin="0,2,0,0" />
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="18,0" VerticalAlignment="Center"
+                    Spacing="10">
+          <Image x:Name="LogoImage" Width="24" Height="24" Stretch="Uniform" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Mosslight" FontSize="20" FontWeight="Bold" Foreground="#67D96B" />
+            <TextBlock Text="Linux 版" FontSize="11" Foreground="#6E7C6C" Margin="0,2,0,0" />
+          </StackPanel>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Margin="12,0" VerticalAlignment="Top">
-          <Button x:Name="NavLaunch" Content="启动" HorizontalAlignment="Stretch"
+          <Button x:Name="NavLaunch" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
-                  Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
-                  Click="OnNavLaunch" />
-          <Button x:Name="NavDownload" Content="下载" HorizontalAlignment="Stretch"
+                  Background="Transparent" BorderThickness="0" Click="OnNavLaunch">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource Icon.Play}" Width="16" Height="16" Stretch="Uniform"
+                    Stroke="#C9D6C4" StrokeThickness="2" StrokeJoin="Round" StrokeLineCap="Round"
+                    VerticalAlignment="Center" />
+              <TextBlock Text="启动" Foreground="#C9D6C4" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="NavDownload" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
-                  Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
-                  Click="OnNavDownload" />
-          <Button x:Name="NavSettings" Content="设置" HorizontalAlignment="Stretch"
+                  Background="Transparent" BorderThickness="0" Click="OnNavDownload">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource Icon.Download}" Width="16" Height="16" Stretch="Uniform"
+                    Stroke="#C9D6C4" StrokeThickness="2" StrokeJoin="Round" StrokeLineCap="Round"
+                    VerticalAlignment="Center" />
+              <TextBlock Text="下载" Foreground="#C9D6C4" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="NavSettings" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
-                  Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
-                  Click="OnNavSettings" />
-          <Button x:Name="NavMore" Content="更多" HorizontalAlignment="Stretch"
+                  Background="Transparent" BorderThickness="0" Click="OnNavSettings">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource Icon.Settings}" Width="16" Height="16" Stretch="Uniform"
+                    Stroke="#C9D6C4" StrokeThickness="2" StrokeJoin="Round" StrokeLineCap="Round"
+                    VerticalAlignment="Center" />
+              <TextBlock Text="设置" Foreground="#C9D6C4" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="NavMore" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Left" Padding="14,11" Margin="0,2"
-                  Background="Transparent" Foreground="#C9D6C4" BorderThickness="0"
-                  Click="OnNavMore" />
+                  Background="Transparent" BorderThickness="0" Click="OnNavMore">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource Icon.Boxes}" Width="16" Height="16" Stretch="Uniform"
+                    Stroke="#C9D6C4" StrokeThickness="2" StrokeJoin="Round" StrokeLineCap="Round"
+                    VerticalAlignment="Center" />
+              <TextBlock Text="更多" Foreground="#C9D6C4" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
 
         <Button x:Name="AccountCard" Grid.Row="2" Margin="12,0,12,8" Padding="10"
@@ -48,7 +76,7 @@
             <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
               <TextBlock x:Name="AccountName" Text="当前档案" FontSize="13"
                          FontWeight="SemiBold" Foreground="#EDF3EA" />
-              <TextBlock x:Name="AccountKind" Text="没有档案" FontSize="11"
+              <TextBlock x:Name="AccountKindText" Text="没有档案" FontSize="11"
                          Foreground="#7C8A7A" />
             </StackPanel>
           </Grid>

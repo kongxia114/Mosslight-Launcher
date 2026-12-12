@@ -16,6 +16,14 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.14.2
+
+- **撤下 Linux 命令行包**：有了图形界面之后不再发 `Mosslight-2.0-<tag>-linux-x64.tar.gz`，Linux 只保留
+  `-linux-x64-gui.tar.gz`。CLI 工程仍留在仓库里（`Mosslight.Cli`），需要命令行时可以从源码构建。
+- **CI 拆成独立阶段**（Actions 页面上会显示成并排的几块，而不是一个大 job）：
+  `Preflight`（环境 + 仓库布局）→ `Windows Build & Publish Check`（x64 / arm64 试发布）与
+  `Linux GUI Build`（在 ubuntu runner 上真的编一遍 Linux GUI）→ `CI Gate` 汇总。
+
 ## v2.14.1
 
 - 修 CI：Avalonia 视图没有无参构造函数会触发 AVLN3001，`-warnaserror` 下构建直接失败（v2.14.0 因此没出资产）；

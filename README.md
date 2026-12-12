@@ -86,43 +86,6 @@ sudo apt install -y openjdk-21-jre libgl1 libopenal1 libx11-6 \
 
 > 这是 Avalonia 版界面，和 Windows 的 WPF 版**共用同一套启动内核**。W1 已包含：启动页、版本管理（列表 / 选版本 / 刷新 / 换目录）、版本设置（概览 + 隔离 / 内存 / 参数）。下载页、账户、Mod 管理、设置页在 W2/W3 补齐。
 
-## Linux（命令行版，可选）
-
-
-界面是 WPF（Windows 专属），所以 Linux 目前提供的是**命令行版** —— 和 Windows 版共用同一套启动内核（`Mosslight.Core`）。
-
-```bash
-# 1. 装 .NET 10 运行时（微软脚本，Kali / Debian / Ubuntu 都能用）
-curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-chmod +x /tmp/dotnet-install.sh
-/tmp/dotnet-install.sh --channel 10.0 --runtime dotnet
-export PATH="$HOME/.dotnet:$PATH"
-
-# 2. 解压发行包里的 Mosslight-2.0-<版本>-linux-x64.tar.gz
-tar -xzf Mosslight-2.0-<版本>-linux-x64.tar.gz
-
-# 3. 跑（tar 里已经是 755；万一你的解压工具丢了权限，先 chmod +x mosslight）
-./mosslight list   --dir ~/.minecraft
-./mosslight java   --dir ~/.minecraft
-./mosslight launch 1.20.6 --dir ~/.minecraft
-./mosslight script 1.20.6 --dir ~/.minecraft      # 导出可双击运行的 .sh
-```
-
-| 命令 | 作用 |
-|---|---|
-| `mosslight list` | 列出本地已安装版本 |
-| `mosslight java` | 列出扫描到的 Java（Linux 扫 `/usr/lib/jvm`、`$PATH`） |
-| `mosslight launch <版本>` | 启动（`--user` 改离线名，`--wait` 等游戏退出） |
-| `mosslight script <版本>` | 导出启动脚本（Linux `.sh` / Windows `.bat`） |
-
-**游戏依赖**（Kali 上一般没预装）：
-
-```bash
-sudo apt install -y openjdk-21-jre libgl1 libopenal1 libx11-6 \
-  libxrandr2 libxi6 libxcursor1 libxinerama1 libfreetype6 fontconfig
-```
-
-> GUI 版（Avalonia）还在计划里，做出来后会和命令行版共用同一个 Core。
 ## 本地构建
 
 如果你想自己编译，需要 **.NET 10 SDK**：

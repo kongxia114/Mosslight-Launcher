@@ -374,25 +374,6 @@ jobs:
           Write-Host ''
           Write-Host ("发布成功：x64 $([math]::Round($fx/1MB,2)) MB，arm64 $([math]::Round($arm/1MB,2)) MB（各是一个单文件 exe）")
 
-      - name: 发布 Linux CLI（框架依赖）
-        shell: pwsh
-        run: |
-          $out = 'publish-linux'
-          dotnet publish Mosslight.Cli\Mosslight.Cli.csproj -c Release -r linux-x64 `
-            --self-contained false `
-            -p:PublishSingleFile=true `
-            -p:Version=${{ steps.ver.outputs.num }} `
-            -p:FileVersion=${{ steps.ver.outputs.filever }} `
-            -o $out -m:1
-          if ($LASTEXITCODE -ne 0) { throw "Linux CLI 发布失败（退出码 $LASTEXITCODE）" }
-          Get-ChildItem $out -Filter *.pdb -Recurse | Remove-Item -Force
-          $files = @(Get-ChildItem $out -File)
-          if ($files.Count -ne 1 -or $files[0].Name -ne 'mosslight') {
-            throw ("[publish-linux] 应该恰好一个 mosslight 文件，实际：" + (($files | ForEach-Object Name) -join '、'))
-          }
-          Write-Host "Linux CLI 发布成功：mosslight $([math]::Round($files[0].Length/1MB,2)) MB"
-
-
       - name: 发布 Linux GUI（Avalonia，框架依赖）
         shell: pwsh
         run: |
@@ -542,45 +523,29 @@ jobs:
         shell: pwsh
         run: |
           $tag = '${{ steps.ver.outputs.tag }}'
-          $name = "Mosslight-2.0-$tag-linux-x64.tar.gz"
+          $name = "Mosslight-2.0-$tag-linux-x64-gui.tar.gz"
           if (Test-Path $name) { Remove-Item -Force $name }
 
-          # Windows 自带的 bsdtar 不认 --mode，tar 里的权限会变成 0666（解压后不能直接 ./mosslight）。
-          # Git Bash 里那份是 GNU tar，支持 --mode=755，优先用它；找不到才退回 bsdtar（并在日志里警告）。
+          # Windows 自带的 bsdtar 不认 --mode（打出来是 0666，解压后不能直接运行）；
+          # Git Bash 里那份是 GNU tar，用它打 755 的包，找不到才退回 bsdtar 并警告。
           $bash = 'C:\Program Files\Git\bin\bash.exe'
           if (Test-Path $bash) {
             $ws = (& $bash -lc 'cygpath -u "$GITHUB_WORKSPACE"').Trim()
-            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux mosslight"
+            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$name' -C publish-linux-gui Mosslight"
             if ($LASTEXITCODE -ne 0) { throw "GNU tar 打包失败（退出码 $LASTEXITCODE）" }
             & $bash -lc "cd '$ws' && tar -tvzf '$name'"
             if ($LASTEXITCODE -ne 0) { throw "tar 内容检查失败" }
           } else {
-            Write-Host "::warning::没找到 Git Bash（GNU tar），退回到 bsdtar：包里的 mosslight 权限会是 0666，解压后需要 chmod +x"
-            tar -czf $name -C publish-linux mosslight
+            Write-Host "::warning::没找到 Git Bash（GNU tar），退回 bsdtar：解压后可能需要 chmod +x Mosslight"
+            tar -czf $name -C publish-linux-gui Mosslight
             if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
           }
 
           if (-not (Test-Path $name)) { throw "tar 没产出 $name" }
           $size = (Get-Item $name).Length
-          if ($size -lt 100KB -or $size -gt 20MB) { throw "tar.gz 大小异常：$size 字节" }
+          if ($size -lt 1MB -or $size -gt 80MB) { throw "tar.gz 大小异常：$size 字节" }
           Write-Host "Linux 包：$name（$([math]::Round($size/1MB,2)) MB）"
-          "LINUX_TGZ=$name" >> $env:GITHUB_ENV
-
-          $guiName = "Mosslight-2.0-$tag-linux-x64-gui.tar.gz"
-          if (Test-Path $guiName) { Remove-Item -Force $guiName }
-          if (Test-Path $bash) {
-            & $bash -lc "cd '$ws' && tar --mode=755 -czf '$guiName' -C publish-linux-gui Mosslight"
-            if ($LASTEXITCODE -ne 0) { throw "GNU tar 打 GUI 包失败（退出码 $LASTEXITCODE）" }
-            & $bash -lc "cd '$ws' && tar -tvzf '$guiName'"
-          } else {
-            tar -czf $guiName -C publish-linux-gui Mosslight
-            if ($LASTEXITCODE -ne 0) { throw "tar 打 GUI 包失败（退出码 $LASTEXITCODE）" }
-          }
-          if (-not (Test-Path $guiName)) { throw "tar 没产出 $guiName" }
-          $guiSize = (Get-Item $guiName).Length
-          if ($guiSize -lt 1MB -or $guiSize -gt 80MB) { throw "GUI tar.gz 大小异常：$guiSize 字节" }
-          Write-Host "Linux GUI 包：$guiName（$([math]::Round($guiSize/1MB,2)) MB）"
-          "LINUX_GUI_TGZ=$guiName" >> $env:GITHUB_ENV
+          "LINUX_GUI_TGZ=$name" >> $env:GITHUB_ENV
 
       - name: 留档安装包（框架依赖 · 唯一产物）
         uses: actions/upload-artifact@v4
@@ -597,14 +562,6 @@ jobs:
           path: publish-arm64/Mosslight.exe
           retention-days: 14
 
-
-
-      - name: 留档 Linux 包
-        uses: actions/upload-artifact@v4
-        with:
-          name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-linux-x64
-          path: ${{ env.LINUX_TGZ }}
-          retention-days: 14
 
 
       - name: 留档 Linux GUI
@@ -648,7 +605,6 @@ jobs:
           $tag   = '${{ steps.ver.outputs.tag }}'
           $zip   = $env:ZIP
           $zipArm = $env:ZIP_ARM64
-          $zipLinux = $env:LINUX_TGZ
           $zipLinuxGui = $env:LINUX_GUI_TGZ
           $repo  = $env:GITHUB_REPOSITORY
 
@@ -694,10 +650,8 @@ jobs:
           #    continue-on-error，整份正文会悄悄退化成兜底版本、流程照样绿。
           $sizeFx = RunWithLog '量 zip 大小' { Get-SizeText $zip }
           $sizeArm = RunWithLog '量 arm64 zip 大小' { Get-SizeText $zipArm }
-          $sizeLinux = RunWithLog '量 Linux 包大小' { Get-SizeText $zipLinux }
           $sizeLinuxGui = RunWithLog '量 Linux GUI 包大小' { Get-SizeText $zipLinuxGui }
           if (-not $sizeLinuxGui) { $sizeLinuxGui = '大小见附件' }
-          if (-not $sizeLinux) { $sizeLinux = '大小见附件' }
           if (-not $sizeArm) { $sizeArm = '大小见附件' }
           if (-not $sizeFx) { $sizeFx = '大小见附件' }
           Write-Host "zip $zip = $sizeFx"
@@ -802,7 +756,6 @@ jobs:
             '| --- | --- | --- |',
             ('| `' + $zip + '` | Windows x64（绝大多数电脑） | ' + $sizeFx + ' |'),
             ('| `' + $zipArm + '` | Windows ARM64（骁龙 X 之类） | ' + $sizeArm + ' |'),
-            ('| `' + $zipLinux + '` | Linux x64（命令行版，Kali / Debian 等） | ' + $sizeLinux + ' |'),
             ('| `' + $zipLinuxGui + '` | Linux x64（图形界面，双击打开） | ' + $sizeLinuxGui + ' |'),
             '',
             '解压出来就是一个 `Mosslight.exe`，双击即可。语言数据（5 种）已经编在 exe 里，不用再带别的文件。',
@@ -892,7 +845,6 @@ jobs:
             ${{ env.ZIP }}
             ${{ env.ZIP_ARM64 }}
             ${{ env.LINUX_GUI_TGZ }}
-            ${{ env.LINUX_TGZ }}
           draft: false
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           # zip 名对不上时直接红，别悄悄发一个没有附件的 Release

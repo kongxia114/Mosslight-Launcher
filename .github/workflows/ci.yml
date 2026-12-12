@@ -1,31 +1,14 @@
-# ============================================================================
-#  日常 CI：每次 push / PR 都跑一遍"能不能编、能不能发布"
-#
-#  这一份**不发 Release**，纯粹是门禁 —— 目的是让问题在推 tag *之前* 就暴露，
-#  而不是等到发版那天才发现编不过。
-#
-#  ⚠️ 这条流水线**只做编译和试发布**：不跑自检、不跑界面冒烟、不截图。
-#     这类门禁已经整条拿掉了，要加回来的话从 git 历史里找那几步。
-#
-#  跟 release.yml 的区别只有最后几步（不打包、不建 Release），
-#  前面的构建 + 发布是同一套。改了一边记得同步另一边。
-# ============================================================================
-
 name: CI
 
 on:
   push:
     branches: ['**']
-    # tag 走 release.yml，这里不用重复跑（那份跑得更全）
     tags-ignore: ['v*']
   workflow_dispatch:
 
-# CI 只读仓库就够了 —— **不要**给 contents: write：
-# PR 来的代码不该有写权限。
 permissions:
   contents: read
 
-# 同一个分支连着推几次时，把前一次还没跑完的取消掉，省 runner
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -34,76 +17,71 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+  DOTNET_VERSION: '10.0.401'
 
 jobs:
-  check:
+  preflight:
+    name: Preflight
     runs-on: windows-latest
-
-    # 卡住就别干等（GitHub 默认 360 分钟）。这套步骤只剩构建 + 一次试发布，
-    # 30 分钟已经非常宽松。
-    timeout-minutes: 30
-
+    timeout-minutes: 15
     steps:
-      - name: 取源码
+      - name: Checkout
         uses: actions/checkout@v4
 
-      # ⚠️ **钉到具体版本，不写 `10.0.x`**（2026-10-18 踩过）：
-      #    范围版本会让 setup-dotnet 先去拉版本清单再解析 —— runner 网络一慢就
-      #    长时间停在「装 .NET SDK」不动，从外面看像"推送炸了"，
-      #    其实是它没报错、在等下几百 MB 的 SDK。
-      #    钉死之后直接下这一个包，而且**跟开发机同一个 SDK**（本地就是 10.0.401）。
-      # ⚠️ `timeout-minutes` 是**必需的兜底**：不设的话这一步能挂到 job 的 6 小时上限，
-      #    期间界面一直显示"进行中"，既不红也不绿。设了之后卡住就当场失败，
-      #    报错里写明是这一步超时 —— 一眼能看出该重跑还是该查网络。
-      - name: 装 .NET SDK
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         timeout-minutes: 15
         with:
           dotnet-version: '10.0.401'
 
-      # ⚠️ 显式 `shell: pwsh`（跟别的步骤一致）：runner 上默认本来就是 pwsh，
-      #    但"默认"这件事不该靠记 —— 5.1 和 7 在编码/重定向上有实打实的差别。
-      - name: 环境信息
+      - name: Environment info
         shell: pwsh
         run: dotnet --info
 
-      # 缓存 NuGet 包目录。这个工程**一个包都不引**，所以缓存基本是空转，
-      # 但 setup-dotnet 之后恢复一次只要一两秒，留着以后真要引包时不用再改。
-      #
-      # ⚠️ key 里的 hashFiles 把 **.csproj / .slnx** 都算进去了，所以
-      #    Mosslight.Core 改了 csproj（比如加了个 PackageReference）缓存就会失效——
-      #    这一点是对的。但**改 .cs 源码不会**让这个 key 变（也不该变）：
-      #    缓存的是"包"，不是"编译产物"。而且 `dotnet restore` 每次都会跑，
-      #    缓存命中与否只影响快慢，不影响正确性。
-      - name: 缓存 NuGet
+      - name: Repo layout sanity
+        shell: pwsh
+        run: |
+          foreach ($p in @(
+            'Mosslight-Launcher 2.0.slnx',
+            'Mosslight.App\Mosslight.App.csproj',
+            'Mosslight.Core\Mosslight.Core.csproj',
+            'Mosslight.Cli\Mosslight.Cli.csproj',
+            'Mosslight.Desktop\Mosslight.Desktop.csproj')) {
+            if (-not (Test-Path $p)) { throw "缺少 $p" }
+          }
+          Write-Host '仓库布局 OK'
+
+  windows-build:
+    name: Windows Build & Publish Check
+    needs: preflight
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        timeout-minutes: 15
+        with:
+          dotnet-version: '10.0.401'
+
+      - name: Cache NuGet
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/*.slnx') }}
-          restore-keys: nuget-${{ runner.os }}-
+          key: nuget-windows-${{ hashFiles('**/*.csproj', '**/*.slnx') }}
+          restore-keys: nuget-windows-
 
-      - name: 还原
+      - name: Restore
         run: dotnet restore "Mosslight-Launcher 2.0.slnx" -m:1
 
-      # 跟 release.yml 一样用 -warnaserror：这个工程目前是 0 警告，
-      # 让它保持住比事后回来清理便宜得多。
-      - name: 构建
+      - name: Build (warnings as errors)
         run: dotnet build "Mosslight-Launcher 2.0.slnx" -c Release --no-restore -m:1 -warnaserror
 
-      # 只看"能不能发布"——不发出去，但能提前发现单文件打包特有的问题
-      # （比如某个原生库没被打进去，那是只有 publish 才会暴露的）。
-      #
-      # ⚠️ 判据必须跟 release.yml 的 `发布` 那一步**同一套**：
-      #    语言文件改成内嵌资源（EmbeddedResource）之后，发布目录顶层应该
-      #    **恰好一个 Mosslight.exe**、且**没有 Assets\ 目录**。
-      #    两边不同步的话，CI 会为旧形态放行、或者为旧形态报假红。
-      - name: 试发布一次（不发布到 Release）
+      - name: Trial publish win-x64
         shell: pwsh
         run: |
-          # ⚠️ `--self-contained false`：跟 release.yml 里"发布"那一步**同一个参数**。
-          #    另一处必须跟着一起改的地方：**不能**加
-          #    `-p:EnableCompressionInSingleFile=true` —— 框架依赖的单文件 bundle
-          #    不支持压缩，加上去是 `error NETSDK1176` 直接失败。
           dotnet publish 'Mosslight.App\Mosslight.App.csproj' `
             -c Release -r win-x64 --self-contained false `
             -p:PublishSingleFile=true `
@@ -111,18 +89,78 @@ jobs:
             -o publish -m:1
           if ($LASTEXITCODE -ne 0) { throw "发布失败（退出码 $LASTEXITCODE）" }
 
-          # .pdb 不进发布包（跟 release.yml 一致）
           Get-ChildItem publish -Filter *.pdb -Recurse | Remove-Item -Force
-
           if (Test-Path 'publish\Assets') {
-            throw "发布产物里出现了 Assets\ 目录 —— 语言文件应该编进程序集（见 Mosslight.Core.csproj）"
+            throw "发布产物里出现了 Assets 目录 —— 语言文件应该编进程序集"
           }
           $topFiles = @(Get-ChildItem publish -File)
-          if ($topFiles.Count -ne 1) {
-            throw ("发布产物顶层应该**恰好 1 个文件**（Mosslight.exe），实际 $($topFiles.Count) 个：" +
-                   (($topFiles | ForEach-Object Name) -join '、'))
+          if ($topFiles.Count -ne 1 -or $topFiles[0].Name -ne 'Mosslight.exe') {
+            throw ("发布产物顶层应该恰好 1 个 Mosslight.exe，实际：" + (($topFiles | ForEach-Object Name) -join '、'))
           }
-          if ($topFiles[0].Name -ne 'Mosslight.exe') {
-            throw "发布产物顶层那个文件是 '$($topFiles[0].Name)'，不是 Mosslight.exe"
+          Write-Host 'Windows 发布产物 OK'
+
+      - name: Trial publish win-arm64
+        shell: pwsh
+        run: |
+          dotnet publish 'Mosslight.App\Mosslight.App.csproj' `
+            -c Release -r win-arm64 --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o publish-arm64 -m:1
+          if ($LASTEXITCODE -ne 0) { throw "arm64 发布失败（退出码 $LASTEXITCODE）" }
+          Get-ChildItem publish-arm64 -Filter *.pdb -Recurse | Remove-Item -Force
+          $topFiles = @(Get-ChildItem publish-arm64 -File)
+          if ($topFiles.Count -ne 1 -or $topFiles[0].Name -ne 'Mosslight.exe') {
+            throw ("arm64 产物顶层应该恰好 1 个 Mosslight.exe，实际：" + (($topFiles | ForEach-Object Name) -join '、'))
           }
-          Write-Host "发布产物 OK：顶层恰好 1 个文件（Mosslight.exe），无 Assets\ 目录"
+          Write-Host 'arm64 发布产物 OK'
+
+  linux-gui:
+    name: Linux GUI Build
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        timeout-minutes: 15
+        with:
+          dotnet-version: '10.0.401'
+
+      - name: Cache NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-linux-${{ hashFiles('**/*.csproj', '**/*.slnx') }}
+          restore-keys: nuget-linux-
+
+      - name: Restore
+        run: dotnet restore Mosslight.Desktop/Mosslight.Desktop.csproj -m:1
+
+      - name: Build
+        run: dotnet build Mosslight.Desktop/Mosslight.Desktop.csproj -c Release --no-restore -m:1 -warnaserror
+
+      - name: Publish linux-x64
+        run: |
+          dotnet publish Mosslight.Desktop/Mosslight.Desktop.csproj \
+            -c Release -r linux-x64 --self-contained false \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -o publish-linux-gui -m:1
+          find publish-linux-gui -name '*.pdb' -delete
+          test "$(find publish-linux-gui -maxdepth 1 -type f | wc -l)" = "1"
+          test -f publish-linux-gui/Mosslight
+          chmod +x publish-linux-gui/Mosslight
+          ls -l publish-linux-gui
+          echo 'Linux GUI 发布产物 OK'
+
+  gate:
+    name: CI Gate
+    needs: [windows-build, linux-gui]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks passed
+        run: echo "Windows 与 Linux GUI 构建均通过。"

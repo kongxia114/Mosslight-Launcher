@@ -46,9 +46,19 @@ public static class ModrinthApi
 
     private static readonly HttpClient Http = CreateClient();
 
+    private static readonly HttpClient HttpNoProxy = CreateNoProxyClient();
+
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(DownloadManager.UserAgent);
+        return client;
+    }
+
+    private static HttpClient CreateNoProxyClient()
+    {
+        var handler = new SocketsHttpHandler { UseProxy = false };
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(DownloadManager.UserAgent);
         return client;
     }

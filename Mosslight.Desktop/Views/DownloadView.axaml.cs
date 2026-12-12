@@ -42,24 +42,24 @@ public partial class DownloadView : UserControl
     private void BuildCategories()
     {
         AddCategory("版本");
-        AddItem("Minecraft", "mc");
+        AddItem("Minecraft", "mc", "Icon.Boxes");
         AddCategory("社区资源");
-        AddItem("模组", "mods");
-        AddItem("整合包", "modpacks");
-        AddItem("数据包", "datapacks");
-        AddItem("资源包", "resourcepacks");
-        AddItem("光影包", "shaders");
-        AddItem("世界", "worlds");
-        AddItem("收藏夹", "favorites");
+        AddItem("模组", "mods", "Icon.Boxes");
+        AddItem("整合包", "modpacks", "Icon.Download");
+        AddItem("数据包", "datapacks", "Icon.Egg");
+        AddItem("资源包", "resourcepacks", "Icon.Palette");
+        AddItem("光影包", "shaders", "Icon.Palette");
+        AddItem("世界", "worlds", "Icon.Globe");
+        AddItem("收藏夹", "favorites", "Icon.Heart");
         AddCategory("安装包");
-        AddItem("Minecraft", "installer-mc");
-        AddItem("Forge", "installer-forge");
-        AddItem("NeoForge", "installer-neoforge");
-        AddItem("Cleanroom", "installer-cleanroom");
-        AddItem("Fabric", "installer-fabric");
-        AddItem("Legacy Fabric", "installer-legacyfabric");
-        AddItem("Quilt", "installer-quilt");
-        AddItem("OptiFine", "installer-optifine");
+        AddItem("Minecraft", "installer-mc", "Icon.Download");
+        AddItem("Forge", "installer-forge", "Icon.Settings");
+        AddItem("NeoForge", "installer-neoforge", "Icon.Settings");
+        AddItem("Cleanroom", "installer-cleanroom", "Icon.Power");
+        AddItem("Fabric", "installer-fabric", "Icon.Egg");
+        AddItem("Legacy Fabric", "installer-legacyfabric", "Icon.Egg");
+        AddItem("Quilt", "installer-quilt", "Icon.Egg");
+        AddItem("OptiFine", "installer-optifine", "Icon.Palette");
     }
 
     private void AddCategory(string title)
@@ -73,19 +73,45 @@ public partial class DownloadView : UserControl
         });
     }
 
-    private void AddItem(string title, string key)
+    private void AddItem(string title, string key, string iconKey)
     {
+        var path = new Avalonia.Controls.Shapes.Path
+        {
+            Data = Application.Current!.FindResource(iconKey) as Geometry ?? Geometry.Parse("M4,4 L20,20"),
+            Stroke = new SolidColorBrush(Color.Parse("#9FB39C")),
+            StrokeThickness = 2,
+            StrokeJoin = PenLineJoin.Round,
+            StrokeLineCap = PenLineCap.Round,
+            Width = 15,
+            Height = 15,
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
         var button = new Button
         {
-            Content = title,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 9,
+                Children =
+                {
+                    path,
+                    new TextBlock
+                    {
+                        Text = title,
+                        FontSize = 13,
+                        Foreground = new SolidColorBrush(Color.Parse("#C9D6C4")),
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                },
+            },
             Tag = key,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(10, 8, 10, 8),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = new SolidColorBrush(Color.Parse("#C9D6C4")),
-            FontSize = 13,
         };
         button.Click += (_, _) => Select(key);
         CategoryHost.Children.Add(button);
@@ -107,9 +133,9 @@ public partial class DownloadView : UserControl
         ContentHost.Content = key switch
         {
             "mc" or "installer-mc" => BuildManifestPanel(),
-            "mods" => BuildModrinthPanel("模组", "mods"),
-            "resourcepacks" => BuildModrinthPanel("资源包", "resourcepacks"),
-            "shaders" => BuildModrinthPanel("光影包", "shaders"),
+            "mods" => BuildModrinthPanel("模组", "mod"),
+            "resourcepacks" => BuildModrinthPanel("资源包", "resourcepack"),
+            "shaders" => BuildModrinthPanel("光影包", "shader"),
             "modpacks" => Stack(BuildModpackPanel(), BuildModpackOnlineSection()),
             "datapacks" => BuildDatapacksPanel(),
             "worlds" => BuildWorldsPanel(),
@@ -1057,15 +1083,45 @@ public partial class DownloadView : UserControl
 
     private Control BuildModrinthPanel(string title, string projectType)
     {
-        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto") };
 
         var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        var query = new TextBox { Watermark = $"在 Modrinth 搜索{title}…" };
+        var query = new TextBox { Watermark = $"在 Modrinth 搜索{title}…（留空看热门）" };
         searchRow.Children.Add(query);
         var search = new Button { Content = "搜索", Padding = new Thickness(16, 6), Margin = new Thickness(8, 0, 0, 0) };
         Grid.SetColumn(search, 1);
         searchRow.Children.Add(search);
         root.Children.Add(searchRow);
+
+        var filterRow = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,*"),
+            Margin = new Thickness(0, 8, 0, 0),
+        };
+        var versionFilter = new ComboBox { Width = 150 };
+        versionFilter.Items.Add("全部版本");
+        foreach (var v in _session.Services.Games.Installed.Select(g => g.MinecraftVersion).Distinct())
+        {
+            versionFilter.Items.Add(v);
+        }
+
+        versionFilter.SelectedIndex = 0;
+        filterRow.Children.Add(versionFilter);
+
+        var loaderFilter = new ComboBox { Width = 130, Margin = new Thickness(8, 0, 0, 0) };
+        loaderFilter.Items.Add("全部加载器");
+        foreach (var key in new[] { "fabric", "forge", "neoforge", "quilt" })
+        {
+            loaderFilter.Items.Add(key);
+        }
+
+        loaderFilter.SelectedIndex = 0;
+        Grid.SetColumn(loaderFilter, 1);
+        filterRow.Children.Add(loaderFilter);
+
+        Grid.SetRow(filterRow, 1);
+
+        root.Children.Add(filterRow);
 
         var info = new TextBlock
         {
@@ -1075,13 +1131,13 @@ public partial class DownloadView : UserControl
             Margin = new Thickness(0, 8, 0, 0),
             TextWrapping = TextWrapping.Wrap,
         };
-        Grid.SetRow(info, 1);
+        Grid.SetRow(info, 2);
         root.Children.Add(info);
 
         var results = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
         var resultsCard = Card(results);
         resultsCard.Margin = new Thickness(0, 8, 0, 0);
-        Grid.SetRow(resultsCard, 2);
+        Grid.SetRow(resultsCard, 3);
         root.Children.Add(resultsCard);
 
         var install = new Button
@@ -1156,7 +1212,9 @@ public partial class DownloadView : UserControl
                     results.Items.Add(item);
                 }
 
-                info.Text = $"找到 {results.Items.Count} 个结果（游戏版本 {mc}）。";
+                info.Text = mc.Length == 0 && loader.Length == 0
+                    ? $"找到 {results.Items.Count} 个结果（未按版本过滤）。"
+                    : $"找到 {results.Items.Count} 个结果（版本 {mc} · {loader}）。";
             }
             catch (Exception ex)
             {
@@ -1231,6 +1289,7 @@ public partial class DownloadView : UserControl
             }
         };
 
+        _ = SearchAsync();
         return root;
     }
 }

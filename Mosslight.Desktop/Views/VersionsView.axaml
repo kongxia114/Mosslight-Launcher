@@ -3,7 +3,11 @@
              x:Class="Mosslight.Desktop.Views.VersionsView">
   <Grid ColumnDefinitions="420,*" Margin="28,22">
     <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto">
-      <TextBlock Grid.Row="0" Text="版本管理" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA" />
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="14">
+        <Button Content="← 返回" Padding="12,6" VerticalAlignment="Center" Click="OnBackClick" />
+        <TextBlock Text="版本管理" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA"
+                   VerticalAlignment="Center" />
+      </StackPanel>
       <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
         <TextBox x:Name="DirBox" Grid.Column="0" FontSize="12" />
         <Button x:Name="BrowseButton" Grid.Column="1" Content="浏览…" Margin="8,0,0,0"

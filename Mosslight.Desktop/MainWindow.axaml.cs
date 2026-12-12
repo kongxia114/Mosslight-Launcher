@@ -1,8 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Mosslight.Core.Services;
 using Mosslight.Desktop.Views;
 
@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _navButtons = new[] { NavLaunch, NavVersions, NavAccounts, NavSettings, NavMore };
+        _navButtons = new[] { NavLaunch, NavDownload, NavSettings, NavMore };
         Opened += async (_, _) => await StartAsync();
     }
 
@@ -33,6 +33,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        VersionText.Text = Mosslight.Core.AppInfo.AppVersion;
         SetStatus("正在扫描版本与 Java…");
         try
         {
@@ -49,8 +50,12 @@ public partial class MainWindow : Window
         }
         else
         {
-            Navigate(Startup.Page is "versions" or "accounts" or "settings" or "more" ? Startup.Page! : "launch");
+            Navigate(Startup.Page is "versions" or "accounts" or "download" or "settings" or "more"
+                ? Startup.Page!
+                : "launch");
         }
+
+        RefreshAccountCard();
         var javaCount = _session.Services.Java.Detected.Count;
         SetStatus(javaCount == 0
             ? "没有检测到 Java：装一个（sudo apt install openjdk-21-jre）后点刷新。"
@@ -73,14 +78,16 @@ public partial class MainWindow : Window
 
         PageHost.Content = key switch
         {
-            "launch" => new LaunchView(_session, Navigate, SetStatus),
+            "launch" => new LaunchView(_session, Navigate, ShowVersionSettings, SetStatus),
             "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
-            "accounts" => new AccountsView(_session, SetStatus),
-            "settings" => new PlaceholderView("设置", "设置页还在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
+            "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
+            "download" => new PlaceholderView("下载", "下载页正在 W2 里做（版本清单 / 安装 / 加载器）。"),
+            "settings" => new PlaceholderView("设置", "设置页在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
             _ => new PlaceholderView("更多", "更多页面（日志 / 关于 / 个性化）在 W3 里补。"),
         };
 
         HighlightNav(key);
+        RefreshAccountCard();
     }
 
     private void ShowVersionSettings(GameVersion version)
@@ -90,13 +97,36 @@ public partial class MainWindow : Window
             return;
         }
 
-        PageHost.Content = new VersionSettingsView(_session, version, () => Navigate("versions"), SetStatus);
-        HighlightNav("versions");
+        PageHost.Content = new VersionSettingsView(_session, version, () => Navigate("launch"), SetStatus);
+        HighlightNav("launch");
+    }
+
+    private void RefreshAccountCard()
+    {
+        var account = _session?.Services.Accounts.Current;
+        if (account is null)
+        {
+            AccountName.Text = "当前档案";
+            AccountKind.Text = "没有档案";
+            AccountInitial.Text = "?";
+            return;
+        }
+
+        AccountName.Text = account.Name;
+        AccountKind.Text = account.Kind switch
+        {
+            Mosslight.Core.Services.AccountKind.Offline => "离线档案",
+            Mosslight.Core.Services.AccountKind.ThirdParty => "第三方验证",
+            _ => "微软账户",
+        };
+        AccountInitial.Text = account.Name.Length > 0
+            ? account.Name[..1].ToUpperInvariant()
+            : "?";
     }
 
     private void HighlightNav(string key)
     {
-        var order = new[] { "launch", "versions", "accounts", "settings", "more" };
+        var order = new[] { "launch", "download", "settings", "more" };
         for (var i = 0; i < _navButtons.Length; i++)
         {
             _navButtons[i].Background = order[i] == key ? ActiveBrush : TransparentBrush;
@@ -105,13 +135,13 @@ public partial class MainWindow : Window
 
     private void OnNavLaunch(object? sender, RoutedEventArgs e) => Navigate("launch");
 
-    private void OnNavVersions(object? sender, RoutedEventArgs e) => Navigate("versions");
-
-    private void OnNavAccounts(object? sender, RoutedEventArgs e) => Navigate("accounts");
+    private void OnNavDownload(object? sender, RoutedEventArgs e) => Navigate("download");
 
     private void OnNavSettings(object? sender, RoutedEventArgs e) => Navigate("settings");
 
     private void OnNavMore(object? sender, RoutedEventArgs e) => Navigate("more");
+
+    private void OnAccountClick(object? sender, RoutedEventArgs e) => Navigate("accounts");
 
     private void SetStatus(string text) => StatusText.Text = text;
 

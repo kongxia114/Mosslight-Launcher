@@ -9,13 +9,16 @@ public partial class LaunchView : UserControl
 {
     private readonly Session _session;
     private readonly Action<string> _navigate;
+    private readonly Action<GameVersion> _openSettings;
     private readonly Action<string> _setStatus;
     private bool _busy;
 
-    public LaunchView(Session session, Action<string> navigate, Action<string> setStatus)
+    public LaunchView(Session session, Action<string> navigate, Action<GameVersion> openSettings,
+        Action<string> setStatus)
     {
         _session = session;
         _navigate = navigate;
+        _openSettings = openSettings;
         _setStatus = setStatus;
         InitializeComponent();
         Refresh();
@@ -28,38 +31,45 @@ public partial class LaunchView : UserControl
 
         if (version is null)
         {
-            HeroName.Text = "没有可用版本";
-            HeroMeta.Text = "把版本放进游戏目录（工具栏「版本管理」里可以刷新），或先去 Windows 版装好版本。";
-            VersionLabel.Text = _session.Settings.MinecraftDir;
+            PlayTitle.Text = "启动游戏";
+            PlaySubtitle.Text = "没有可用版本";
             PlayButton.IsEnabled = false;
+            VersionSettingsButton.IsEnabled = false;
+            HintText.Text = "把版本放进游戏目录，或在「选择版本」里刷新。";
+            HintText.IsVisible = true;
             return;
         }
 
-        PlayButton.IsEnabled = !_busy;
-        HeroName.Text = version.Name;
-        HeroMeta.Text = $"{(string.IsNullOrEmpty(version.LoaderKey) ? "原版" : version.Loader)} · {version.Type}\n{version.Path}";
-        VersionLabel.Text = _session.Settings.MinecraftDir;
+        PlayTitle.Text = _session.Services.Launch.IsRunning ? "结束游戏" : "启动游戏";
+        PlaySubtitle.Text = version.Name;
+        PlayButton.IsEnabled = true;
+        VersionSettingsButton.IsEnabled = true;
 
         var java = _session.JavaFor(version);
         if (java is null)
         {
-            JavaLabel.Text = "没检测到可用的 Java";
-            EnvHint.Text = $"这个版本需要 Java {_session.Services.Java.RequiredMajor(version)}。在终端执行：sudo apt install openjdk-21-jre，然后回「版本管理」点刷新。";
-            EnvHint.IsVisible = true;
             PlayButton.IsEnabled = false;
+            HintText.Text = $"没检测到可用的 Java（需要 Java {_session.Services.Java.RequiredMajor(version)}）。" +
+                            "在终端执行：sudo apt install openjdk-21-jre，然后到「选择版本」里点刷新。";
+            HintText.IsVisible = true;
         }
         else
         {
-            JavaLabel.Text = $"{java.Version}（Java {java.Major}，{java.Architecture}）\n{java.Path}";
-            EnvHint.IsVisible = false;
+            HintText.IsVisible = false;
+            ProgressText.Text = $"Java {java.Major} · {java.Version}";
         }
-
-        StopButton.IsVisible = _session.Services.Launch.IsRunning;
-        VersionLabel.Text = $"{_session.Settings.MinecraftDir}";
     }
 
     private async void OnPlayClick(object? sender, RoutedEventArgs e)
     {
+        if (_session.Services.Launch.IsRunning)
+        {
+            _session.Services.Launch.Stop();
+            _setStatus("已请求结束游戏。");
+            Refresh();
+            return;
+        }
+
         var version = _session.CurrentVersion;
         if (version is null || _busy)
         {
@@ -68,33 +78,45 @@ public partial class LaunchView : UserControl
 
         _busy = true;
         PlayButton.IsEnabled = false;
-        PlayButton.Content = "正在启动…";
+        PlayTitle.Text = "正在启动…";
         _setStatus("准备启动 " + version.Name);
 
         try
         {
             var progress = new Progress<LaunchProgress>(p =>
-                Dispatcher.UIThread.Post(() => _setStatus($"{p.Stage}：{p.Message}")));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    ProgressText.Text = p.Message;
+                    _setStatus($"{p.Stage}：{p.Message}");
+                }));
 
             var result = await _session.LaunchAsync(version, progress);
             _setStatus(result.Message);
+            ProgressText.Text = result.Message;
         }
         catch (Exception ex)
         {
             _setStatus("启动失败：" + ex.Message);
+            ProgressText.Text = ex.Message;
         }
         finally
         {
             _busy = false;
-            PlayButton.Content = "启动游戏";
             Refresh();
         }
     }
 
-    private void OnStopClick(object? sender, RoutedEventArgs e)
+    private void OnPickVersionClick(object? sender, RoutedEventArgs e) => _navigate("versions");
+
+    private void OnVersionSettingsClick(object? sender, RoutedEventArgs e)
     {
-        _session.Services.Launch.Stop();
-        _setStatus("已请求结束游戏。");
-        Refresh();
+        if (_session.CurrentVersion is { } version)
+        {
+            _openSettings(version);
+        }
+        else
+        {
+            _navigate("versions");
+        }
     }
 }

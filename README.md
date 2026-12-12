@@ -42,7 +42,8 @@
 
 ## 下载
 
-去 [Releases](https://github.com/kongxia114/Mosslight-Launcher/releases) 拿最新版：
+'测试包从 **Actions** 拿：仓库 → Actions → 选一次跑批 → 页面底部 **Artifacts** 下载（保留 30 天，需要登录 GitHub）。
+只有正式发版时才会建 Release（Actions 里手动跑 Build 并勾选 `publish_release`）。'
 
 | 包 | 适用 | 说明 |
 |---|---|---|

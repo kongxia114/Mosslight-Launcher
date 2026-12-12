@@ -9,12 +9,14 @@ public partial class AccountsView : UserControl
 {
     private readonly Session _session;
     private readonly Action<string> _setStatus;
+    private readonly Action _back;
     private Account? _selected;
 
-    public AccountsView(Session session, Action<string> setStatus)
+    public AccountsView(Session session, Action back, Action<string> setStatus)
     {
         _session = session;
         _setStatus = setStatus;
+        _back = back;
         InitializeComponent();
         Fill();
     }
@@ -96,6 +98,8 @@ public partial class AccountsView : UserControl
             : _selected.Kind == AccountKind.Offline ? "离线档案 · 单机 / 离线服可用" : "第三方账户";
         UpdateCurrent();
     }
+
+    private void OnBackClick(object? sender, RoutedEventArgs e) => _back();
 
     private void OnAddClick(object? sender, RoutedEventArgs e)
     {

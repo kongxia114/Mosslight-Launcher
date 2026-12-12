@@ -102,6 +102,8 @@ public partial class VersionsView : UserControl
         FolderButton.IsEnabled = !string.IsNullOrEmpty(_selected.Path);
     }
 
+    private void OnBackClick(object? sender, RoutedEventArgs e) => _navigate("launch");
+
     private void OnPlayClick(object? sender, RoutedEventArgs e)
     {
         if (_selected is null)

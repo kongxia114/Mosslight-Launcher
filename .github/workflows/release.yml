@@ -24,7 +24,7 @@
 #        装一次，以后每个版本都只下 1.4 MB。
 # ============================================================================
 
-name: Release
+name: Build
 
 on:
   push:
@@ -41,6 +41,10 @@ on:
         #    版本号发出去了。必填 + 空默认，逼着人每次自己敲一遍。
       prerelease:
         description: '标记为预发布版（beta / alpha / rc）'
+        type: boolean
+        default: false
+      publish_release:
+        description: '真正创建 GitHub Release（默认 false：只上传构建产物）'
         type: boolean
         default: false
 
@@ -552,7 +556,7 @@ jobs:
         with:
           name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-win64
           path: publish-fx/Mosslight.exe
-          retention-days: 14
+          retention-days: 30
 
 
       - name: 留档安装包（arm64）
@@ -560,7 +564,7 @@ jobs:
         with:
           name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-win-arm64
           path: publish-arm64/Mosslight.exe
-          retention-days: 14
+          retention-days: 30
 
 
 
@@ -569,7 +573,7 @@ jobs:
         with:
           name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-linux-x64-gui
           path: ${{ env.LINUX_GUI_TGZ }}
-          retention-days: 14
+          retention-days: 30
       # ----------------------------------------------------------------------
       #  发行说明
       # ----------------------------------------------------------------------
@@ -825,6 +829,7 @@ jobs:
           }
 
       - name: 建 Release 并上传
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
         uses: softprops/action-gh-release@v2
         with:
           # 手动触发时这个 tag 不存在，action 会在当前提交上创建它

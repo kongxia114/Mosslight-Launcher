@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Mosslight.Desktop.Views.SettingsView">
+  <ScrollViewer>
+    <StackPanel Margin="28,22" Spacing="14">
+      <StackPanel Orientation="Horizontal" Spacing="14">
+        <Button Content="← 返回" Padding="12,6" VerticalAlignment="Center" Click="OnBackClick" />
+        <TextBlock Text="设置" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+              BorderThickness="1" Padding="20">
+        <StackPanel Spacing="12">
+          <TextBlock Text="基础" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="游戏目录" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+              <TextBox x:Name="DirBox" />
+              <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Click="OnBrowseClick" />
+            </Grid>
+          </Grid>
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="界面语言" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <ComboBox x:Name="LanguageCombo" Grid.Column="1" Width="260"
+                      HorizontalAlignment="Left" />
+          </Grid>
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="最小内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <TextBox x:Name="MinMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+          </Grid>
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="最大内存 (MB)" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <TextBox x:Name="MaxMemoryBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border CornerRadius="10" Background="#151A16" BorderBrush="#22301F"
+              BorderThickness="1" Padding="20">
+        <StackPanel Spacing="12">
+          <TextBlock Text="下载" FontSize="16" FontWeight="Bold" Foreground="#EDF3EA" />
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="下载源" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <ComboBox x:Name="SourceCombo" Grid.Column="1" Width="300"
+                      HorizontalAlignment="Left" />
+          </Grid>
+
+          <Grid ColumnDefinitions="140,*">
+            <TextBlock Text="下载线程" Foreground="#7C8A7A" FontSize="13" VerticalAlignment="Center" />
+            <TextBox x:Name="ThreadsBox" Grid.Column="1" Width="140" HorizontalAlignment="Left" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Button x:Name="SaveButton" Content="保存" Padding="20,10" HorizontalAlignment="Left"
+              Background="#2F7D3A" Foreground="White" Click="OnSaveClick" />
+      <TextBlock x:Name="Hint" Text="" FontSize="12" Foreground="#7C8A7A" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

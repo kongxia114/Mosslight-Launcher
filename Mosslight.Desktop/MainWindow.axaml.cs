@@ -98,8 +98,8 @@ public partial class MainWindow : Window
             "versions" => new VersionsView(_session, ShowVersionSettings, Navigate, SetStatus),
             "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
             "download" => new DownloadView(_session, SetStatus),
-            "settings" => new PlaceholderView("设置", "设置页在 W2/W3 里搬，先到「版本管理 → 版本设置」改启动参数。"),
-            _ => new PlaceholderView("更多", "更多页面（日志 / 关于 / 个性化）在 W3 里补。"),
+            "settings" => new SettingsView(_session, () => Navigate("launch"), SetStatus),
+            _ => new MoreView(() => Navigate("launch"), SetStatus),
         };
 
         HighlightNav(key);

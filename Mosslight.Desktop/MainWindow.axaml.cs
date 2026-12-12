@@ -107,9 +107,9 @@ public partial class MainWindow : Window
             "launch" => new LaunchView(_session, Navigate, ShowVersionSettings, SetStatus),
             "versions" => new VersionsView(_session, ShowVersionSettings, ShowMods, Navigate, SetStatus),
             "accounts" => new AccountsView(_session, () => Navigate("launch"), SetStatus),
-            "download" => new DownloadView(_session, ShowInstall, SetStatus),
+            "download" => new DownloadView(_session, ShowInstall, SetStatus, Startup.DownloadKey ?? "mc"),
             "settings" => new SettingsView(_session, () => Navigate("launch"), SetStatus),
-            _ => new MoreView(() => Navigate("launch"), SetStatus),
+            _ => new MoreView(_session, () => Navigate("launch"), SetStatus),
         };
 
         HighlightNav(key);

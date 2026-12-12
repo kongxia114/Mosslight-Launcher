@@ -1,18 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Mosslight.Desktop.Views.DownloadView">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="28,22">
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-      <TextBlock Text="下载" FontSize="26" FontWeight="Bold" Foreground="#EDF3EA" />
-      <Button Grid.Column="1" x:Name="RefreshButton" Content="刷新清单"
-              VerticalAlignment="Center" Padding="14,6" Click="OnRefreshClick" />
-    </Grid>
+  <Grid ColumnDefinitions="210,*" Margin="20,18">
+    <Border Grid.Column="0" Background="#131814" BorderBrush="#22301F"
+            BorderThickness="1" CornerRadius="10" Padding="10">
+      <ScrollViewer>
+        <StackPanel x:Name="CategoryHost" Spacing="2" />
+      </ScrollViewer>
+    </Border>
 
-    <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
-      <StackPanel x:Name="GroupHost" Spacing="10" />
-    </ScrollViewer>
-
-    <TextBlock Grid.Row="2" x:Name="StatusLine" Margin="0,10,0,0" FontSize="12"
-               Foreground="#6E7C6C" TextWrapping="Wrap" />
+    <ContentControl x:Name="ContentHost" Grid.Column="1" Margin="16,0,0,0" />
   </Grid>
 </UserControl>

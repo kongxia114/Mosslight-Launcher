@@ -1,8 +1,9 @@
+using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Mosslight.Core.Services;
 using Mosslight.Core.Services.Engine;
 using Mosslight.Core.Settings;
@@ -21,108 +22,238 @@ public partial class DownloadView : UserControl
     private readonly Action<string> _setStatus;
     private readonly VersionManifest _manifest;
     private GroupedVersions? _grouped;
+    private string _currentKey = "mc";
 
-    public DownloadView(Session session, Action<ManifestEntry> openInstall, Action<string> setStatus)
+    public DownloadView(Session session, Action<ManifestEntry> openInstall, Action<string> setStatus,
+        string initialKey = "mc")
     {
         _session = session;
         _openInstall = openInstall;
         _setStatus = setStatus;
         _manifest = new VersionManifest(AppSettings.ResolveConfigDir(AppContext.BaseDirectory));
         InitializeComponent();
-        _ = LoadAsync();
+        BuildCategories();
+        Select(initialKey);
     }
 
-    private async Task LoadAsync()
+    private void BuildCategories()
     {
-        StatusLine.Text = "正在获取版本清单…";
-        try
+        AddCategory("版本");
+        AddItem("Minecraft", "mc");
+        AddCategory("社区资源");
+        AddItem("模组", "mods");
+        AddItem("整合包", "modpacks");
+        AddItem("数据包", "datapacks");
+        AddItem("资源包", "resourcepacks");
+        AddItem("光影包", "shaders");
+        AddItem("世界", "worlds");
+        AddItem("收藏夹", "favorites");
+        AddCategory("安装包");
+        AddItem("Minecraft", "installer-mc");
+        AddItem("Forge", "installer-forge");
+        AddItem("NeoForge", "installer-neoforge");
+        AddItem("Cleanroom", "installer-cleanroom");
+        AddItem("Fabric", "installer-fabric");
+        AddItem("Legacy Fabric", "installer-legacyfabric");
+        AddItem("Quilt", "installer-quilt");
+        AddItem("OptiFine", "installer-optifine");
+    }
+
+    private void AddCategory(string title)
+    {
+        CategoryHost.Children.Add(new TextBlock
         {
-            var (grouped, info) = await _manifest.FetchGroupedAsync();
-            if (grouped is null)
+            Text = title,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#6E7C6C")),
+            Margin = new Thickness(10, 10, 0, 4),
+        });
+    }
+
+    private void AddItem(string title, string key)
+    {
+        var button = new Button
+        {
+            Content = title,
+            Tag = key,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(10, 8, 10, 8),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = new SolidColorBrush(Color.Parse("#C9D6C4")),
+            FontSize = 13,
+        };
+        button.Click += (_, _) => Select(key);
+        CategoryHost.Children.Add(button);
+    }
+
+    private void Select(string key)
+    {
+        _currentKey = key;
+        foreach (var child in CategoryHost.Children)
+        {
+            if (child is Button button)
             {
-                StatusLine.Text = "获取不到版本清单：" + info.Error + "（检查网络 / 代理后点「刷新清单」）";
-                return;
+                button.Background = (string?)button.Tag == key
+                    ? new SolidColorBrush(Color.Parse("#1F2C21"))
+                    : Brushes.Transparent;
             }
+        }
 
-            _grouped = grouped;
-            Build();
-            StatusLine.Text = info.Stale ? "清单来自缓存（可能不是最新的）。" : "清单已更新。";
-        }
-        catch (Exception ex)
+        ContentHost.Content = key switch
         {
-            StatusLine.Text = "获取清单失败：" + ex.Message;
-        }
+            "mc" or "installer-mc" => BuildManifestPanel(),
+            "mods" => BuildModrinthPanel("模组", "mods"),
+            "resourcepacks" => BuildModrinthPanel("资源包", "resourcepacks"),
+            "shaders" => BuildModrinthPanel("光影包", "shaders"),
+            "modpacks" => Placeholder("整合包", "整合包安装（.mrpack）还没接，先在 Windows 版装好再共用目录。"),
+            "datapacks" => Placeholder("数据包", "数据包要装进某个存档的 datapacks/ 里，Linux 版暂未接入。"),
+            "worlds" => Placeholder("世界", "世界存档管理暂未接入。"),
+            "favorites" => Placeholder("收藏夹", "收藏夹暂未接入。"),
+            _ => Placeholder("安装包", "这家加载器的独立安装页还没做。请走「版本 → Minecraft」选好版本后，在安装选项里选加载器。"),
+        };
     }
 
-    private void Build()
-    {
-        GroupHost.Children.Clear();
-        if (_grouped is null)
-        {
-            return;
-        }
-
-        var latest = new Border
+    private static Control Placeholder(string title, string text)
+        => new Border
         {
             CornerRadius = new CornerRadius(10),
             Background = CardBg,
             BorderBrush = CardBorder,
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(16, 12, 16, 12),
+            Padding = new Thickness(20),
             Child = new StackPanel
             {
                 Spacing = 8,
                 Children =
                 {
-                    new TextBlock
-                    {
-                        Text = "最新版本",
-                        FontSize = 15,
-                        FontWeight = FontWeight.Bold,
-                        Foreground = TextBright,
-                    },
+                    new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Bold, Foreground = TextBright },
+                    new TextBlock { Text = text, FontSize = 12, Foreground = TextDim, TextWrapping = TextWrapping.Wrap },
                 },
             },
         };
-        var latestStack = (StackPanel)((Border)latest).Child!;
 
-        if (_grouped.LatestRelease is { } release)
+    private static Border Card(Control child)
+        => new()
+        {
+            CornerRadius = new CornerRadius(10),
+            Background = CardBg,
+            BorderBrush = CardBorder,
+            BorderThickness = new Thickness(1),
+            Child = child,
+        };
+
+    private Control BuildManifestPanel()
+    {
+        var host = new StackPanel { Spacing = 10 };
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var countText = new TextBlock
+        {
+            Text = "正在获取版本清单…",
+            FontSize = 12,
+            Foreground = TextDim,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        header.Children.Add(countText);
+        var refresh = new Button { Content = "刷新清单", Padding = new Thickness(14, 6) };
+        Grid.SetColumn(refresh, 1);
+        header.Children.Add(refresh);
+        root.Children.Add(header);
+
+        var scroll = new ScrollViewer { Content = host, Margin = new Thickness(0, 10, 0, 0) };
+        Grid.SetRow(scroll, 1);
+        root.Children.Add(scroll);
+
+        refresh.Click += (_, _) => _ = LoadManifestAsync(host, countText);
+
+        if (_grouped is not null)
+        {
+            RenderManifest(host, countText, _grouped);
+        }
+        else
+        {
+            _ = LoadManifestAsync(host, countText);
+        }
+
+        return root;
+    }
+
+    private async Task LoadManifestAsync(StackPanel host, TextBlock countText)
+    {
+        countText.Text = "正在获取版本清单…";
+        try
+        {
+            var (grouped, info) = await _manifest.FetchGroupedAsync();
+            if (grouped is null)
+            {
+                countText.Text = "获取不到清单：" + info.Error;
+                return;
+            }
+
+            _grouped = grouped;
+            RenderManifest(host, countText, grouped);
+        }
+        catch (Exception ex)
+        {
+            countText.Text = "获取清单失败：" + ex.Message;
+        }
+    }
+
+    private void RenderManifest(StackPanel host, TextBlock countText, GroupedVersions grouped)
+    {
+        host.Children.Clear();
+        var total = grouped.Groups.Sum(g => g.Items.Count);
+        countText.Text = $"共 {total} 个版本";
+
+        var latest = Card(new StackPanel
+        {
+            Spacing = 8,
+            Margin = new Thickness(4),
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "最新版本",
+                    FontSize = 15,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = TextBright,
+                    Margin = new Thickness(12, 8, 0, 0),
+                },
+            },
+        });
+        var latestStack = (StackPanel)((Border)latest).Child!;
+        if (grouped.LatestRelease is { } release)
         {
             latestStack.Children.Add(BuildEntryButton(release, "最新正式版"));
         }
 
-        if (_grouped.LatestSnapshot is { } snapshot)
+        if (grouped.LatestSnapshot is { } snapshot)
         {
             latestStack.Children.Add(BuildEntryButton(snapshot, "最新预览版"));
         }
 
-        GroupHost.Children.Add(latest);
+        host.Children.Add(latest);
 
-        foreach (var (name, items) in _grouped.Groups)
+        foreach (var (name, items) in grouped.Groups)
         {
-            GroupHost.Children.Add(BuildGroupCard(name, items));
+            host.Children.Add(BuildGroupCard(name, items));
         }
     }
 
     private Border BuildGroupCard(string name, List<ManifestEntry> items)
     {
-        var chevron = new Avalonia.Controls.Shapes.Path
+        var chevron = MakeChevron();
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        var chevronHost = new Viewbox
         {
-            Data = Geometry.Parse("M9,6 L15,12 L9,18"),
-            Stroke = TextDim,
-            StrokeThickness = 2,
-            StrokeJoin = PenLineJoin.Round,
-            StrokeLineCap = PenLineCap.Round,
             Width = 12,
             Height = 12,
-            Stretch = Stretch.Uniform,
+            Child = chevron,
             VerticalAlignment = VerticalAlignment.Center,
-            RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
-            RenderTransform = new RotateTransform(0),
         };
-
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        var chevronHost = new Viewbox { Width = 12, Height = 12, Child = chevron, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(chevronHost, 0);
         header.Children.Add(chevronHost);
 
@@ -156,10 +287,9 @@ public partial class DownloadView : UserControl
             Child = header,
         };
 
-        var body = new StackPanel { Spacing = 2, Margin = new Thickness(8, 0, 8, 8) };
+        var body = new StackPanel { Spacing = 2, Margin = new Thickness(8, 0, 8, 8), IsVisible = false };
         var built = false;
-
-        void Toggle()
+        headerBorder.PointerPressed += (_, _) =>
         {
             if (!built)
             {
@@ -171,23 +301,28 @@ public partial class DownloadView : UserControl
                 built = true;
             }
 
-            var open = body.IsVisible == false;
-            body.IsVisible = open;
-            ((RotateTransform)chevron.RenderTransform!).Angle = open ? 90 : 0;
-        }
-
-        body.IsVisible = false;
-        headerBorder.PointerPressed += (_, _) => Toggle();
-
-        return new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Background = CardBg,
-            BorderBrush = CardBorder,
-            BorderThickness = new Thickness(1),
-            Child = new StackPanel { Children = { headerBorder, body } },
+            body.IsVisible = !body.IsVisible;
+            ((RotateTransform)chevron.RenderTransform!).Angle = body.IsVisible ? 90 : 0;
         };
+
+        return Card(new StackPanel { Children = { headerBorder, body } });
     }
+
+    private static Avalonia.Controls.Shapes.Path MakeChevron()
+        => new()
+        {
+            Data = Geometry.Parse("M9,6 L15,12 L9,18"),
+            Stroke = TextDim,
+            StrokeThickness = 2,
+            StrokeJoin = PenLineJoin.Round,
+            StrokeLineCap = PenLineCap.Round,
+            Width = 12,
+            Height = 12,
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = VerticalAlignment.Center,
+            RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            RenderTransform = new RotateTransform(0),
+        };
 
     private Button BuildEntryButton(ManifestEntry entry, string label, string? type = null)
     {
@@ -213,19 +348,8 @@ public partial class DownloadView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock
-                {
-                    Text = label,
-                    FontSize = 14,
-                    FontWeight = FontWeight.SemiBold,
-                    Foreground = TextBright,
-                },
-                new TextBlock
-                {
-                    Text = entry.Type + " · " + entry.ReleaseTime,
-                    FontSize = 11,
-                    Foreground = TextDim,
-                },
+                new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = TextBright },
+                new TextBlock { Text = entry.Type + " · " + entry.ReleaseTime, FontSize = 11, Foreground = TextDim },
             },
         };
         Grid.SetColumn(text, icon is null ? 0 : 1);
@@ -254,25 +378,182 @@ public partial class DownloadView : UserControl
         return button;
     }
 
-    private async void OnRefreshClick(object? sender, RoutedEventArgs e)
+    private Control BuildModrinthPanel(string title, string projectType)
     {
-        StatusLine.Text = "正在刷新清单…";
-        try
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+
+        var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        var query = new TextBox { Watermark = $"在 Modrinth 搜索{title}…" };
+        searchRow.Children.Add(query);
+        var search = new Button { Content = "搜索", Padding = new Thickness(16, 6), Margin = new Thickness(8, 0, 0, 0) };
+        Grid.SetColumn(search, 1);
+        searchRow.Children.Add(search);
+        root.Children.Add(searchRow);
+
+        var info = new TextBlock
         {
-            var (grouped, info) = await _manifest.FetchGroupedAsync();
-            if (grouped is null)
+            Text = "",
+            FontSize = 12,
+            Foreground = TextDim,
+            Margin = new Thickness(0, 8, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        Grid.SetRow(info, 1);
+        root.Children.Add(info);
+
+        var results = new ListBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var resultsCard = Card(results);
+        resultsCard.Margin = new Thickness(0, 8, 0, 0);
+        Grid.SetRow(resultsCard, 2);
+        root.Children.Add(resultsCard);
+
+        var install = new Button
+        {
+            Content = "安装选中项",
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Padding = new Thickness(18, 8),
+            Margin = new Thickness(0, 10, 0, 0),
+            IsEnabled = false,
+            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Foreground = Brushes.White,
+        };
+        Grid.SetRow(install, 3);
+        root.Children.Add(install);
+
+        string? selectedProject = null;
+        string selectedName = string.Empty;
+
+        async Task SearchAsync()
+        {
+            var mc = _session.CurrentVersion?.MinecraftVersion
+                     ?? _session.Services.Games.Installed.FirstOrDefault()?.MinecraftVersion
+                     ?? string.Empty;
+            var loader = projectType == "mods" ? _session.CurrentVersion?.LoaderKey ?? string.Empty : string.Empty;
+
+            info.Text = "搜索中…";
+            results.Items.Clear();
+            install.IsEnabled = false;
+            try
             {
-                StatusLine.Text = "刷新失败：" + info.Error;
+                var response = await _session.Services.Mods.SearchAsync(
+                    query: query.Text ?? string.Empty,
+                    gameVersion: mc.Length > 0 ? mc : ModrinthApi.AnyOption,
+                    loader: loader.Length > 0 ? loader : ModrinthApi.AnyOption,
+                    projectType: projectType,
+                    limit: 20);
+                var hits = response["hits"] as JsonArray ?? new JsonArray();
+                foreach (var node in hits)
+                {
+                    if (node is not JsonObject hit)
+                    {
+                        continue;
+                    }
+
+                    var projectId = hit["project_id"]?.GetValue<string>() ?? string.Empty;
+                    var name = hit["title"]?.GetValue<string>() ?? projectId;
+                    var description = hit["description"]?.GetValue<string>() ?? string.Empty;
+                    var downloads = hit["downloads"]?.GetValue<long>() ?? 0;
+                    if (projectId.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var item = new ListBoxItem
+                    {
+                        Tag = projectId,
+                        Content = new StackPanel
+                        {
+                            Children =
+                            {
+                                new TextBlock { Text = name, FontSize = 13, Foreground = TextBright },
+                                new TextBlock
+                                {
+                                    Text = description + $"　·　{downloads:N0} 次下载",
+                                    FontSize = 11,
+                                    Foreground = TextDim,
+                                    TextWrapping = TextWrapping.Wrap,
+                                },
+                            },
+                        },
+                    };
+                    results.Items.Add(item);
+                }
+
+                info.Text = $"找到 {results.Items.Count} 个结果（游戏版本 {mc}）。";
+            }
+            catch (Exception ex)
+            {
+                info.Text = "搜索失败：" + ex.Message;
+            }
+        }
+
+        search.Click += (_, _) => _ = SearchAsync();
+        query.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                _ = SearchAsync();
+            }
+        };
+
+        results.SelectionChanged += (_, _) =>
+        {
+            selectedProject = (results.SelectedItem as ListBoxItem)?.Tag as string;
+            selectedName = (results.SelectedItem as ListBoxItem)?.Content is StackPanel sp
+                           && sp.Children.FirstOrDefault() is TextBlock tb
+                ? tb.Text ?? string.Empty
+                : string.Empty;
+            install.IsEnabled = selectedProject is not null;
+        };
+
+        install.Click += async (_, _) =>
+        {
+            if (selectedProject is null)
+            {
                 return;
             }
 
-            _grouped = grouped;
-            Build();
-            StatusLine.Text = "清单已刷新。";
-        }
-        catch (Exception ex)
-        {
-            StatusLine.Text = "刷新失败：" + ex.Message;
-        }
+            var mc = _session.CurrentVersion?.MinecraftVersion
+                     ?? _session.Services.Games.Installed.FirstOrDefault()?.MinecraftVersion
+                     ?? string.Empty;
+            var loader = projectType == "mods" ? _session.CurrentVersion?.LoaderKey ?? string.Empty : string.Empty;
+            install.IsEnabled = false;
+            info.Text = $"正在准备安装「{selectedName}」…";
+
+            try
+            {
+                var versions = await _session.Services.Mods.ProjectVersionsAsync(selectedProject);
+                var compatible = _session.Services.Mods.FilterVersions(versions, mc, loader);
+                if (compatible.Count == 0)
+                {
+                    info.Text = "没有找到和当前游戏版本 / 加载器兼容的版本。";
+                    return;
+                }
+
+                var progress = new Progress<LaunchProgress>(p =>
+                    Dispatcher.UIThread.Post(() => info.Text = p.Message));
+                var result = await _session.Services.Mods.InstallAsync(
+                    compatible[0],
+                    _session.Settings.MinecraftDir,
+                    mc,
+                    loader,
+                    _session.CurrentVersion,
+                    progress,
+                    projectType: projectType);
+
+                info.Text = result.Message;
+                _setStatus(result.Message);
+            }
+            catch (Exception ex)
+            {
+                info.Text = "安装失败：" + ex.Message;
+            }
+            finally
+            {
+                install.IsEnabled = true;
+            }
+        };
+
+        return root;
     }
 }

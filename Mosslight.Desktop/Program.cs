@@ -20,6 +20,9 @@ internal static class Program
                 case "--shot" when i + 1 < args.Length:
                     Startup.ShotPath = args[++i];
                     break;
+                case "--download-key" when i + 1 < args.Length:
+                    Startup.DownloadKey = args[++i];
+                    break;
                 case "--shot-wait" when i + 1 < args.Length:
                     if (int.TryParse(args[++i], out var waitMs))
                     {

@@ -2,13 +2,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Mosslight.Core.Services;
 using Avalonia.Layout;
 
 namespace Mosslight.Desktop.Views;
 
 public sealed class MoreView : UserControl
 {
-    public MoreView(Action back, Action<string> setStatus)
+    public MoreView(Session session, Action back, Action<string> setStatus)
     {
         Content = new StackPanel
         {
@@ -38,6 +39,13 @@ public sealed class MoreView : UserControl
                     if (TopLevel.GetTopLevel(this) is Window owner)
                     {
                         _ = new AboutWindow().ShowDialog(owner);
+                    }
+                }, true),
+                MakeButton("日志", () =>
+                {
+                    if (TopLevel.GetTopLevel(this) is Window owner)
+                    {
+                        new LogWindow(session).Show(owner);
                     }
                 }, true),
                 MakeButton("打开日志文件夹", () =>

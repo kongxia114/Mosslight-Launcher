@@ -181,6 +181,11 @@ public static class Maintenance
 
     public static TrimResult OptimizeMemory()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new TrimResult(0, 0);
+        }
+
         var count = 0;
         long freed = 0;
         var self = Environment.ProcessId;

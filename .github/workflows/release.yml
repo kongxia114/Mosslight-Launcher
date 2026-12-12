@@ -374,6 +374,25 @@ jobs:
           Write-Host ''
           Write-Host ("发布成功：x64 $([math]::Round($fx/1MB,2)) MB，arm64 $([math]::Round($arm/1MB,2)) MB（各是一个单文件 exe）")
 
+      - name: 发布 Linux CLI（框架依赖）
+        shell: pwsh
+        run: |
+          $out = 'publish-linux'
+          dotnet publish Mosslight.Cli\Mosslight.Cli.csproj -c Release -r linux-x64 `
+            --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:Version=${{ steps.ver.outputs.num }} `
+            -p:FileVersion=${{ steps.ver.outputs.filever }} `
+            -o $out -m:1
+          if ($LASTEXITCODE -ne 0) { throw "Linux CLI 发布失败（退出码 $LASTEXITCODE）" }
+          Get-ChildItem $out -Filter *.pdb -Recurse | Remove-Item -Force
+          $files = @(Get-ChildItem $out -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'mosslight') {
+            throw ("[publish-linux] 应该恰好一个 mosslight 文件，实际：" + (($files | ForEach-Object Name) -join '、'))
+          }
+          Write-Host "Linux CLI 发布成功：mosslight $([math]::Round($files[0].Length/1MB,2)) MB"
+
+
       - name: 打 zip
         shell: pwsh
         run: |
@@ -499,6 +518,21 @@ jobs:
       #
       # ⚠️ artifact 名里带上 tag：Actions 页面上一排 `Mosslight-2.0-win64.zip`
       #    分不清是哪一版（下载时 GitHub 按 artifact 名 + `.zip` 命名）。
+      - name: 打 Linux 包（tar.gz）
+        shell: pwsh
+        run: |
+          $tag = '${{ steps.ver.outputs.tag }}'
+          $name = "Mosslight-2.0-$tag-linux-x64.tar.gz"
+          if (Test-Path $name) { Remove-Item -Force $name }
+          tar -czf $name -C publish-linux mosslight
+          if ($LASTEXITCODE -ne 0) { throw "tar 打包失败（退出码 $LASTEXITCODE）" }
+          if (-not (Test-Path $name)) { throw "tar 没产出 $name" }
+          $size = (Get-Item $name).Length
+          if ($size -lt 100KB -or $size -gt 20MB) { throw "tar.gz 大小异常：$size 字节" }
+          Write-Host "Linux 包：$name（$([math]::Round($size/1MB,2)) MB）"
+          "LINUX_TGZ=$name" >> $env:GITHUB_ENV
+
+
       - name: 留档安装包（框架依赖 · 唯一产物）
         uses: actions/upload-artifact@v4
         with:
@@ -514,6 +548,14 @@ jobs:
           path: publish-arm64/Mosslight.exe
           retention-days: 14
 
+
+
+      - name: 留档 Linux 包
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mosslight-2.0-${{ steps.ver.outputs.tag }}-linux-x64
+          path: ${{ env.LINUX_TGZ }}
+          retention-days: 14
       # ----------------------------------------------------------------------
       #  发行说明
       # ----------------------------------------------------------------------
@@ -549,6 +591,7 @@ jobs:
           $tag   = '${{ steps.ver.outputs.tag }}'
           $zip   = $env:ZIP
           $zipArm = $env:ZIP_ARM64
+          $zipLinux = $env:LINUX_TGZ
           $repo  = $env:GITHUB_REPOSITORY
 
           # zip 的**真实大小**（现场量，不写死）。
@@ -593,6 +636,8 @@ jobs:
           #    continue-on-error，整份正文会悄悄退化成兜底版本、流程照样绿。
           $sizeFx = RunWithLog '量 zip 大小' { Get-SizeText $zip }
           $sizeArm = RunWithLog '量 arm64 zip 大小' { Get-SizeText $zipArm }
+          $sizeLinux = RunWithLog '量 Linux 包大小' { Get-SizeText $zipLinux }
+          if (-not $sizeLinux) { $sizeLinux = '大小见附件' }
           if (-not $sizeArm) { $sizeArm = '大小见附件' }
           if (-not $sizeFx) { $sizeFx = '大小见附件' }
           Write-Host "zip $zip = $sizeFx"
@@ -691,12 +736,13 @@ jobs:
           #    **本项目没有实测过**"没装运行时的机器"那种情形），把链接写在正文里
           #    是为了让用户不用去别处找。
           $body += @(
-            ('**两个包，按 CPU 架构选一个**：'),
+            ('**三个包，按平台和架构选一个**：'),
             '',
             '| 文件 | 适用 | 大小 |',
             '| --- | --- | --- |',
             ('| `' + $zip + '` | Windows x64（绝大多数电脑） | ' + $sizeFx + ' |'),
             ('| `' + $zipArm + '` | Windows ARM64（骁龙 X 之类） | ' + $sizeArm + ' |'),
+            ('| `' + $zipLinux + '` | Linux x64（命令行版，Kali / Debian 等） | ' + $sizeLinux + ' |'),
             '',
             '解压出来就是一个 `Mosslight.exe`，双击即可。语言数据（5 种）已经编在 exe 里，不用再带别的文件。',
             '',
@@ -784,6 +830,7 @@ jobs:
           files: |
             ${{ env.ZIP }}
             ${{ env.ZIP_ARM64 }}
+            ${{ env.LINUX_TGZ }}
           draft: false
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           # zip 名对不上时直接红，别悄悄发一个没有附件的 Release

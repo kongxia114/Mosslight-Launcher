@@ -95,6 +95,10 @@ public static class LegacyAssets
 
     private static bool TryCreateHardLink(string linkPath, string existingPath)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
         try
         {
             return CreateHardLinkW(linkPath, existingPath, IntPtr.Zero);

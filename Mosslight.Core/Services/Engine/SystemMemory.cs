@@ -62,7 +62,7 @@ public static class SystemMemory
     {
         if (!OperatingSystem.IsWindows())
         {
-            return new MemoryInfo();
+            return QueryLinux();
         }
         try
         {
@@ -84,6 +84,51 @@ public static class SystemMemory
         }
     }
 
+    private static MemoryInfo QueryLinux()
+    {
+        try
+        {
+            if (!File.Exists("/proc/meminfo"))
+            {
+                return new MemoryInfo();
+            }
+
+            long totalKb = 0;
+            long availableKb = 0;
+            foreach (var line in File.ReadLines("/proc/meminfo"))
+            {
+                if (line.StartsWith("MemTotal:", StringComparison.Ordinal))
+                {
+                    totalKb = ParseKb(line);
+                }
+                else if (line.StartsWith("MemAvailable:", StringComparison.Ordinal))
+                {
+                    availableKb = ParseKb(line);
+                }
+            }
+
+            if (totalKb <= 0)
+            {
+                return new MemoryInfo();
+            }
+
+            var totalMb = (int)Math.Min(totalKb / 1024, int.MaxValue);
+            var availableMb = (int)Math.Clamp(availableKb / 1024, 0, totalMb);
+            var percentUsed = (int)Math.Round((totalMb - availableMb) * 100.0 / totalMb);
+            return new MemoryInfo(totalMb, availableMb, percentUsed);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                      or FormatException or OverflowException)
+        {
+            return new MemoryInfo();
+        }
+    }
+
+    private static long ParseKb(string line)
+    {
+        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && long.TryParse(parts[1], out var kb) ? kb : 0;
+    }
     /// <summary>取整到 512 的档位 —— 滑块拖出来的值不会是整数档。</summary>
     public static int SnapMemory(int value)
     {

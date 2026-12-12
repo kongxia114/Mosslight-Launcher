@@ -532,7 +532,7 @@ public sealed class RealLaunchService : ILaunchService
 
     private static void ApplyWindowTitle(Process process, string? title)
     {
-        if (string.IsNullOrWhiteSpace(title))
+        if (string.IsNullOrWhiteSpace(title) || !OperatingSystem.IsWindows())
         {
             return;
         }
@@ -620,6 +620,10 @@ public sealed class RealLaunchService : ILaunchService
 
     private static bool TryRequestClose(Process process)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
         try
         {
             process.Refresh();

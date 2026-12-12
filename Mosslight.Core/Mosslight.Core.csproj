@@ -12,7 +12,8 @@
        跑进程、读 PE 头，都是 Windows 专有 API。这个启动器只做 Windows。
        ============================================================ -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
+    <DefineConstants Condition="'$(TargetFramework)' == 'net10.0-windows'">$(DefineConstants);WINDOWS</DefineConstants>
     <RootNamespace>Mosslight.Core</RootNamespace>
     <AssemblyName>Mosslight.Core</AssemblyName>
     <OutputType>Library</OutputType>

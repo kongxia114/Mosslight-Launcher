@@ -16,6 +16,17 @@
 
 <!-- 下一批改动往这里追加；发版时把这一节改名成版本号，再照这个留一个空壳 -->
 
+## v2.13.6
+
+- **首个 Linux 包（命令行版）**：`Mosslight-2.0-<tag>-linux-x64.tar.gz`，解压就一个 `mosslight`
+  （约 1.2 MB，框架依赖，需要装 .NET 10 运行时）。支持 `list` / `java` / `launch` / `script` 四个命令，
+  和 Windows 版共用同一套启动内核。
+- **Core 改成双目标** `net10.0;net10.0-windows`：Windows 的 WPF 版行为不变（仍然只编 `net10.0-windows` 那份）；
+  注册表 / user32 / kernel32 / psapi 的调用都按平台隔离；Linux 上 Java 扫描走 `/usr/lib/jvm`、`$PATH` 等，
+  内存读取走 `/proc/meminfo`，硬链接失败自动退回复制。
+- 更新器的平台隔离照旧：Linux 包是 `.tar.gz`，Windows 更新器只认 `.zip` 且要求 `win64` / `win-arm64`，
+  两个平台的包不可能互相装错。
+
 ## v2.13.5
 
 - **新增 Windows ARM64 安装包**：发版一次产两个包 —— `Mosslight-2.0-<tag>-win64.zip`（x64）和

@@ -17,6 +17,7 @@
        所以 App 编不过时自检也编不过 —— 这是刻意的：不拿抄本冒充交付物。
   -->
   <Project Path="Mosslight.Core/Mosslight.Core.csproj" />
+  <Project Path="Mosslight.Cli/Mosslight.Cli.csproj" />
   <Project Path="Mosslight.App/Mosslight.App.csproj" />
   <Project Path="Mosslight.Core.SelfCheck/Mosslight.Core.SelfCheck.csproj" />
 </Solution>

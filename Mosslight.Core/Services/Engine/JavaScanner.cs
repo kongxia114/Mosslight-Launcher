@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+#if WINDOWS
 using Microsoft.Win32;
+#endif
 using Mosslight.Core.Localization;
 
 namespace Mosslight.Core.Services.Engine;
@@ -66,6 +68,19 @@ public sealed class JavaScanner
     private static string FailedCacheMessage => Localizer.Tr("上次扫描没读出它的版本，暂时跳过");
 
     // 常见安装位置。
+    /// <summary>平台上的 java 可执行文件名（Linux / macOS 没有 .exe）。</summary>
+    private static string JavaBinary => OperatingSystem.IsWindows() ? "java.exe" : "java";
+
+    // Linux 上 Java 通常装在这些目录（`/usr/lib/jvm/java-21-openjdk/bin/java`）。
+    private static readonly string[] LinuxJavaDirs =
+    {
+        "/usr/lib/jvm",
+        "/usr/lib64/jvm",
+        "/usr/java",
+        "/opt/java",
+        "/usr/local/lib/jvm",
+    };
+
     private static readonly string[] CommonDirs =
     {
         @"C:\Program Files\Java",
@@ -232,6 +247,7 @@ public sealed class JavaScanner
 
     // 找候选路径
 
+#if WINDOWS
     private static List<string> RegistryJavas()
     {
         var found = new List<string>();
@@ -259,7 +275,7 @@ public sealed class JavaScanner
                         {
                             continue;
                         }
-                        var exe = Path.Combine(home, "bin", "java.exe");
+                        var exe = Path.Combine(home, "bin", JavaBinary);
                         if (File.Exists(exe))
                         {
                             found.Add(exe);
@@ -278,6 +294,7 @@ public sealed class JavaScanner
         }
         return found;
     }
+#endif
 
     /// <summary>在 base 下面找 `bin/java.exe`（默认往下两层）。</summary>
     private static List<string> DirJavas(string baseDir, int maxDepth = 2)
@@ -296,7 +313,7 @@ public sealed class JavaScanner
             }
             foreach (var sub in SafeEnumerateDirectories(dir))
             {
-                var exe = Path.Combine(sub, "bin", "java.exe");
+                var exe = Path.Combine(sub, "bin", JavaBinary);
                 if (SafeFileExists(exe))
                 {
                     found.Add(exe);
@@ -320,7 +337,7 @@ public sealed class JavaScanner
             {
                 continue;
             }
-            var exe = Path.Combine(entry.Trim(), "java.exe");
+            var exe = Path.Combine(entry.Trim(), JavaBinary);
             if (SafeFileExists(exe))
             {
                 found.Add(exe);
@@ -369,7 +386,7 @@ public sealed class JavaScanner
             foreach (var component in SafeEnumerateDirectories(root))
             {
                 // 扁平布局（官方 + PCL 实测）
-                var flat = Path.Combine(component, "bin", "java.exe");
+                var flat = Path.Combine(component, "bin", JavaBinary);
                 if (SafeFileExists(flat))
                 {
                     found.Add(flat);
@@ -378,7 +395,7 @@ public sealed class JavaScanner
                 // 嵌套布局（老版官方启动器）
                 foreach (var osArch in SafeEnumerateDirectories(component))
                 {
-                    var nested = Path.Combine(osArch, Path.GetFileName(component), "bin", "java.exe");
+                    var nested = Path.Combine(osArch, Path.GetFileName(component), "bin", JavaBinary);
                     if (SafeFileExists(nested))
                     {
                         found.Add(nested);
@@ -399,7 +416,9 @@ public sealed class JavaScanner
             pool.AddRange(extraPaths);
         }
         pool.AddRange(PathEnvJavas());
+#if WINDOWS
         pool.AddRange(RegistryJavas());
+#endif
         pool.AddRange(MinecraftRuntimeJavas(mcDirs));
         if (OperatingSystem.IsWindows())
         {

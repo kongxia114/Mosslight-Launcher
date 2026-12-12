@@ -24,7 +24,7 @@
               BorderThickness="1" Padding="22,20,22,18">
         <StackPanel Spacing="10">
           <Button x:Name="PlayButton" Height="72" HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center" Background="#2F7D3A"
+                  HorizontalContentAlignment="Center" Background="{DynamicResource AccentBrush}"
                   Foreground="White" CornerRadius="10" Click="OnPlayClick">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
               <TextBlock x:Name="PlayTitle" Text="启动游戏" FontSize="18" FontWeight="Bold"

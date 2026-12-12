@@ -23,6 +23,7 @@ public partial class SettingsView : UserControl
         FillSources();
         LoadValues();
         FillJavas();
+        FillAccents();
     }
 
     private void FillLanguages()
@@ -83,6 +84,58 @@ public partial class SettingsView : UserControl
         }
     }
 
+    private void FillAccents()
+    {
+        AccentHost.Children.Clear();
+        foreach (var (name, hex) in AccentTheme.Presets)
+        {
+            var isCurrent = string.Equals(
+                _session.Settings.AccentColor, hex, StringComparison.OrdinalIgnoreCase);
+            var button = new Button
+            {
+                Content = new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    Spacing = 6,
+                    Children =
+                    {
+                        new Border
+                        {
+                            Width = 14,
+                            Height = 14,
+                            CornerRadius = new Avalonia.CornerRadius(7),
+                            Background = new Avalonia.Media.SolidColorBrush(
+                                Avalonia.Media.Color.Parse(hex)),
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        },
+                        new TextBlock
+                        {
+                            Text = name + (isCurrent ? " ✓" : string.Empty),
+                            FontSize = 12,
+                            Foreground = new Avalonia.Media.SolidColorBrush(
+                                Avalonia.Media.Color.Parse("#D6E0D2")),
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        },
+                    },
+                },
+                Margin = new Avalonia.Thickness(0, 4, 8, 4),
+                Padding = new Avalonia.Thickness(10, 6),
+                BorderThickness = new Avalonia.Thickness(1),
+                BorderBrush = isCurrent
+                    ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(hex))
+                    : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#22301F")),
+                Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#101512")),
+            };
+            button.Click += (_, _) =>
+            {
+                AccentTheme.Set(_session.Settings, hex);
+                FillAccents();
+                Hint.Text = "主题色已切换：" + name;
+            };
+            AccentHost.Children.Add(button);
+        }
+    }
+
     private void FillJavas()
     {
         JavaList.Items.Clear();
@@ -122,6 +175,7 @@ public partial class SettingsView : UserControl
                 : $"已添加 Java {runtime.Major}：{runtime.Path}";
             JavaPathBox.Text = string.Empty;
             FillJavas();
+        FillAccents();
         }
         catch (Exception ex)
         {
@@ -136,6 +190,7 @@ public partial class SettingsView : UserControl
         {
             await _session.Services.Java.ScanAsync();
             FillJavas();
+        FillAccents();
         }
         catch (Exception ex)
         {

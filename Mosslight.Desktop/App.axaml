@@ -5,11 +5,11 @@
   <Application.Styles>
     <FluentTheme />
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#2F7D3A" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
       <Setter Property="TextElement.Foreground" Value="White" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#38964A" />
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
       <Setter Property="TextElement.Foreground" Value="White" />
     </Style>
     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -18,6 +18,8 @@
   </Application.Styles>
 
   <Application.Resources>
+    <SolidColorBrush x:Key="AccentBrush">#2F7D3A</SolidColorBrush>
+    <SolidColorBrush x:Key="AccentHoverBrush">#38964A</SolidColorBrush>
     <StreamGeometry x:Key="Icon.Play">M 5 5 A 2 2 0 0 1 8.008 3.272 L 20.005 10.27 A 2 2 0 0 1 20.008 13.728 L 8.008 20.728 A 2 2 0 0 1 5 19 Z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Download">M 12 15 L 12 3 M 21 15 L 21 19 A 2 2 0 0 1 19 21 L 5 21 A 2 2 0 0 1 3 19 L 3 15 M 7 10 L 12 15 L 17 10</StreamGeometry>
     <StreamGeometry x:Key="Icon.Settings">M 9.671 4.136 A 2.34 2.34 0 0 1 14.33 4.136 A 2.34 2.34 0 0 0 17.649 6.051 A 2.34 2.34 0 0 1 19.979 10.084 A 2.34 2.34 0 0 0 19.979 13.915 A 2.34 2.34 0 0 1 17.649 17.948 A 2.34 2.34 0 0 0 14.33 19.863 A 2.34 2.34 0 0 1 9.671 19.863 A 2.34 2.34 0 0 0 6.351 17.948 A 2.34 2.34 0 0 1 4.021 13.915 A 2.34 2.34 0 0 0 4.021 10.084 A 2.34 2.34 0 0 1 6.35 6.051 A 2.34 2.34 0 0 0 9.669 4.136 M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12</StreamGeometry>

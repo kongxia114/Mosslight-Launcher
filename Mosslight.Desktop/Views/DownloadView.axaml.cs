@@ -663,7 +663,7 @@ public partial class DownloadView : UserControl
             Content = "安装选中整合包",
             Padding = new Thickness(18, 8),
             IsEnabled = false,
-            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Background = AccentTheme.Accent,
             Foreground = Brushes.White,
         };
         Grid.SetColumn(install, 1);
@@ -866,7 +866,7 @@ public partial class DownloadView : UserControl
             Content = "安装整合包",
             HorizontalAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(20, 9),
-            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Background = AccentTheme.Accent,
             Foreground = Brushes.White,
         };
         panel.Children.Add(install);
@@ -1147,7 +1147,7 @@ public partial class DownloadView : UserControl
             Padding = new Thickness(18, 8),
             Margin = new Thickness(0, 10, 0, 0),
             IsEnabled = false,
-            Background = new SolidColorBrush(Color.Parse("#2F7D3A")),
+            Background = AccentTheme.Accent,
             Foreground = Brushes.White,
         };
         Grid.SetRow(install, 3);

@@ -49,6 +49,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        AccentTheme.Apply(_session.Settings);
         VersionText.Text = Mosslight.Core.AppInfo.AppVersion;
         SetStatus("正在扫描版本与 Java…");
         try

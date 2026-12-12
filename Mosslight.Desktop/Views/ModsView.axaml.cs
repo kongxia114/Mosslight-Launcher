@@ -26,6 +26,18 @@ public partial class ModsView : UserControl
         _setStatus = setStatus;
         InitializeComponent();
         TitleText.Text = $"Mod 管理 · {version.Name}";
+
+        if (version.Kind != VersionKind.Loader)
+        {
+            DirText.Text = version.Path;
+            Hint.Text = "该版本不可使用 Mod：需要 Forge / Fabric / NeoForge / Quilt 这类 Mod 加载器。"
+                       + "请到「下载 → Minecraft」选这个版本，在安装选项里选一个加载器装上。";
+            ToggleButton.IsEnabled = false;
+            DeleteButton.IsEnabled = false;
+            RefreshButton.IsEnabled = false;
+            FolderButton.IsEnabled = false;
+            return;
+        }
         _modsDir = ResolveModsDir();
         DirText.Text = _modsDir;
         Reload();

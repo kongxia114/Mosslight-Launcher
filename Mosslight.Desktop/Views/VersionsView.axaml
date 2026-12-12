@@ -52,7 +52,7 @@
         <StackPanel Grid.Row="4" Spacing="8" VerticalAlignment="Bottom">
           <Button x:Name="PlayButton" Content="启动这个版本" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" Padding="0,12" FontSize="15"
-                  FontWeight="Bold" Background="#2F7D3A" Foreground="White"
+                  FontWeight="Bold" Background="{DynamicResource AccentBrush}" Foreground="White"
                   IsEnabled="False" Click="OnPlayClick" />
           <Button x:Name="SettingsButton" Content="版本设置" HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" Padding="0,10"
